@@ -1,0 +1,18 @@
+package routes
+
+import (
+	"context"
+
+	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/svc"
+	"github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/job/logic"
+	jobsvc "github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/job/svc"
+	jobtypes "github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/job/types"
+	"github.com/hibiken/asynq"
+)
+
+func RegisterHandlers(ctx context.Context, svcCtx *svc.ServiceContext, jobSvcCtx *jobsvc.ServiceContext) *asynq.ServeMux {
+	mux := asynq.NewServeMux()
+	mux.Handle(jobtypes.ScheduleCalcCkbHourlyTransactionStats, logic.NewCalcCkbHourlyTransactionStatsProcessor(svcCtx, jobSvcCtx))
+
+	return mux
+}

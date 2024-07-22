@@ -1,0 +1,15 @@
+Name: scheduler
+Host: 0.0.0.0
+Port: 8889
+Mode: test
+
+Log:
+  ServiceName: scheduler
+SentryConf:
+  Dsn: ${SCHEDULER_SENTRY_DSN}
+Redis:
+  Host: ${REDIS_HOST}
+  Pass: ${REDIS_PASS}
+AsynqScheduler:
+  CronSpec:
+    CalcCkbHourlyTransactionStats: "@every 1m"

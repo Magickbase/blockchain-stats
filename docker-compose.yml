@@ -17,6 +17,42 @@ services:
     depends_on:
       - mysql
       - redis
+  scheduler:
+    build:
+      context: .
+      dockerfile: app/datacenter/scheduler/Dockerfile
+    container_name: datacenter-scheduler
+    environment:
+      - TZ=UTC
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PASS=${REDIS_PASSWORD}
+    ports:
+      - "18889:8889"
+      - "5000:5000"
+    restart: always
+    networks:
+      - datacenter_net
+    depends_on:
+      - redis
+  task-queue:
+    build:
+      context: .
+      dockerfile: app/datacenter/taskqueue/Dockerfile
+    container_name: datacenter-taskqueue
+    environment:
+      - TZ=UTC
+      - MODE=${MODE}
+      - DATACENTER_DB_DSN=${DATACENTER_DB_DSN}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PASS=${REDIS_PASSWORD}
+    ports:
+      - "8890:8890"
+      - "5001:5001"
+    restart: always
+    networks:
+      - datacenter_net
+    depends_on:
+      - redis
   mysql:
     image: mysql:${MYSQL_TAG}
     init: true

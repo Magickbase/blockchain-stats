@@ -1,0 +1,13 @@
+package routes
+
+import (
+	"context"
+
+	schedulerlogic "github.com/Magickbase/blockchain-stats/app/datacenter/scheduler/logic"
+	schedulersvc "github.com/Magickbase/blockchain-stats/app/datacenter/scheduler/svc"
+)
+
+func RegisterSchedulers(ctx context.Context, schedulerSvcCtx *schedulersvc.ServiceContext) {
+	scheduler := schedulerlogic.NewScheduler(schedulerSvcCtx)
+	scheduler.CalcCkbHourlyTransactionStats()
+}

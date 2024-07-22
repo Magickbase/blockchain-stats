@@ -10,6 +10,9 @@ Log:
 DatacenterDB:
   DataSource: root:wa56IWLIJGeKL4Lf2A8@tcp(localhost:13306)/blockchain_stats?charset=utf8mb4&parseTime=true&loc=Asia%2FShanghai&multiStatements=true
 
+CkbExplorerDB:
+  DataSource: ${CKB_EXPLORER_DB_DSN}
+
 Redis:
   Host: localhost:6379
   Pass: pr2Pwncz89UvOjLD5v0
