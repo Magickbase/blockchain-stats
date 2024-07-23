@@ -26,6 +26,7 @@ services:
       - TZ=UTC
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PASS=${REDIS_PASSWORD}
+      - SCHEDULER_SENTRY_DSN=${SCHEDULER_SENTRY_DSN}
     ports:
       - "18889:8889"
       - "5000:5000"

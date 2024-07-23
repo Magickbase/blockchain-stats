@@ -13,12 +13,10 @@ type Config struct {
 		DataSource string
 	}
 
-	CkbExplorerDB struct {
-		DataSource string
-	}
-
 	Redis      redis.RedisConf
 	CacheRedis cache.CacheConf
 
 	SentryConf SentryConf
+
+	CkbExplorerConf CkbExplorerConf
 }

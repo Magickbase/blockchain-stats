@@ -10,7 +10,7 @@ Log:
 DatacenterDB:
   DataSource: ${DATACENTER_DB_DSN}
 
-CkbExplorerDB:
+CkbExplorerConf:
   DataSource: ${CKB_EXPLORER_DB_DSN}
 
 Redis:

@@ -8,11 +8,15 @@ import (
 type Config struct {
 	service.ServiceConf
 
-	SentryConf SentryConf
+	CkbExplorerDB struct {
+		DataSource string
+	}
 
 	Host  string `json:",default=0.0.0.0"` //nolint:staticcheck
 	Port  int
 	Redis redis.RedisConf
+
+	SentryConf SentryConf
 }
 
 type SentryConf struct {
