@@ -7,6 +7,10 @@ services:
     environment:
       - TZ=UTC
       - MODE=${MODE}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PASS=${REDIS_PASS}
+      - CACHE_REDIS_HOST=${CACHE_REDIS_HOST}
+      - CACHE_REDIS_PASS=${CACHE_REDIS_PASS}
     working_dir: /app
     ports:
       - "2888:8888"
@@ -24,12 +28,11 @@ services:
     container_name: datacenter-scheduler
     environment:
       - TZ=UTC
-      - REDIS_HOST=${REDIS_HOST}
-      - REDIS_PASS=${REDIS_PASSWORD}
       - SCHEDULER_SENTRY_DSN=${SCHEDULER_SENTRY_DSN}
-    ports:
-      - "18889:8889"
-      - "5000:5000"
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PASS=${REDIS_PASS}
+      - CACHE_REDIS_HOST=${CACHE_REDIS_HOST}
+      - CACHE_REDIS_PASS=${CACHE_REDIS_PASS}
     restart: always
     networks:
       - datacenter_net
@@ -45,10 +48,9 @@ services:
       - MODE=${MODE}
       - DATACENTER_DB_DSN=${DATACENTER_DB_DSN}
       - REDIS_HOST=${REDIS_HOST}
-      - REDIS_PASS=${REDIS_PASSWORD}
-    ports:
-      - "8890:8890"
-      - "5001:5001"
+      - REDIS_PASS=${REDIS_PASS}
+      - CACHE_REDIS_HOST=${CACHE_REDIS_HOST}
+      - CACHE_REDIS_PASS=${CACHE_REDIS_PASS}
     restart: always
     networks:
       - datacenter_net

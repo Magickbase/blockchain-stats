@@ -9,9 +9,8 @@ import (
 )
 
 type ServiceContext struct {
-	Config          config.Config
-	RedisClient     *redis.Redis
-	CkbExplorerConf config.CkbExplorerConf
+	Config      config.Config
+	RedisClient *redis.Redis
 
 	CkbHourlyTransactionStatsModel model.CkbHourlyTransactionStatsModel
 	CkbTransactionsModel           ckbexplorer.CkbTransactionsModel
@@ -19,13 +18,12 @@ type ServiceContext struct {
 
 func NewServiceContext(c config.Config) *ServiceContext {
 	sqlConn := sqlx.NewMysql(c.DatacenterDB.DataSource)
-	explorerSqlConn := sqlx.NewSqlConn("postgres", c.CkbExplorerConf.DataSource)
+	explorerSqlConn := sqlx.NewSqlConn("postgres", c.CkbExplorerDB.DataSource)
 	redisClient := c.Redis.NewRedis()
 
 	return &ServiceContext{
-		Config:          c,
-		RedisClient:     redisClient,
-		CkbExplorerConf: c.CkbExplorerConf,
+		Config:      c,
+		RedisClient: redisClient,
 
 		CkbHourlyTransactionStatsModel: model.NewCkbHourlyTransactionStatsModel(sqlConn, c.CacheRedis),
 		CkbTransactionsModel:           ckbexplorer.NewCkbTransactionsModel(explorerSqlConn),

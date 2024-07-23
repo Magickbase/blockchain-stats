@@ -10,16 +10,16 @@ Log:
 DatacenterDB:
   DataSource: ${DATACENTER_DB_DSN}
 
-CkbExplorerConf:
+CkbExplorerDB:
   DataSource: ${CKB_EXPLORER_DB_DSN}
 
 Redis:
-  Host: ${API_SERVER_REDIS_HOST}
-  Pass:
+  Host: ${REDIS_HOST}
+  Pass: ${REDIS_PASS}
 
 CacheRedis:
-  - Host: ${API_SERVER_CACHE_REDIS_HOST}
-    Pass: ${API_SERVER_CACHE_REDIS_PASS}
+  - Host: ${CACHE_REDIS_HOST}
+    Pass: ${CACHE_REDIS_PASS}
 
 SentryConf:
   Dsn: ${SENTRY_CONF_DSN}
