@@ -6,17 +6,17 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
-func (s *Scheduler) CalcCkbHourlyTransactionStats() {
-	typeName := jobtypes.ScheduleCalcCkbHourlyTransactionStats
+func (s *Scheduler) CkbHourlyTransactionStats() {
+	typeName := jobtypes.ScheduleCkbHourlyTransactionStats
 	task := asynq.NewTask(typeName, nil, asynq.MaxRetry(0), asynq.Queue("ckb_stats"))
-	cronSpec := s.schedulerSvcCtx.Config.AsynqScheduler.CronSpec.CalcCkbHourlyTransactionStats
+	cronSpec := s.schedulerSvcCtx.Config.AsynqScheduler.CronSpec.CkbHourlyTransactionStats
 
 	entryID, err := s.schedulerSvcCtx.AsynqScheduler.Register(cronSpec, task)
 	if err != nil {
-		logx.Errorf("[CalcCkbHourlyTransactionStatsScheduler] scheduler error, %v", err)
+		logx.Errorf("[CkbHourlyTransactionStatsScheduler] scheduler error, %v", err)
 
 		return
 	}
 
-	logx.Infof("[CalcCkbHourlyTransactionStatsScheduler] entry: %q", entryID)
+	logx.Infof("[CkbHourlyTransactionStatsScheduler] entry: %q", entryID)
 }

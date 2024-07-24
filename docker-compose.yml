@@ -51,6 +51,7 @@ services:
       - REDIS_PASS=${REDIS_PASS}
       - CACHE_REDIS_HOST=${CACHE_REDIS_HOST}
       - CACHE_REDIS_PASS=${CACHE_REDIS_PASS}
+      - CKB_EXPLORER_DB_DSN=${CKB_EXPLORER_DB_DSN}
     restart: always
     networks:
       - datacenter_net

@@ -12,7 +12,7 @@ import (
 
 func RegisterHandlers(ctx context.Context, svcCtx *svc.ServiceContext, jobSvcCtx *jobsvc.ServiceContext) *asynq.ServeMux {
 	mux := asynq.NewServeMux()
-	mux.Handle(jobtypes.ScheduleCalcCkbHourlyTransactionStats, logic.NewCalcCkbHourlyTransactionStatsProcessor(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleCkbHourlyTransactionStats, logic.NewCkbHourlyTransactionStatsProcessor(svcCtx, jobSvcCtx))
 
 	return mux
 }

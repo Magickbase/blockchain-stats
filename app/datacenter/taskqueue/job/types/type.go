@@ -1,5 +1,5 @@
 package jobtypes
 
 const (
-	ScheduleCalcCkbHourlyTransactionStats = "schedule:calcCkbHourlyTransactionStats"
+	ScheduleCkbHourlyTransactionStats = "schedule:ckbHourlyTransactionStats"
 )

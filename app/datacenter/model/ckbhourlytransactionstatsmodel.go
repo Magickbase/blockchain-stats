@@ -2,6 +2,8 @@ package model
 
 import (
 	"context"
+	"database/sql"
+	"fmt"
 	"github.com/Masterminds/squirrel"
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlc"
@@ -17,6 +19,7 @@ type (
 	// and implement the added methods in customCkbHourlyTransactionStatsModel.
 	CkbHourlyTransactionStatsModel interface {
 		ckbHourlyTransactionStatsModel
+		Upsert(ctx context.Context, data *CkbHourlyTransactionStats) (sql.Result, error)
 		GetLatestTransactionStats(ctx context.Context) (*CkbHourlyTransactionStats, error)
 	}
 
@@ -24,6 +27,17 @@ type (
 		*defaultCkbHourlyTransactionStatsModel
 	}
 )
+
+func (c customCkbHourlyTransactionStatsModel) Upsert(ctx context.Context, data *CkbHourlyTransactionStats) (sql.Result, error) {
+	ckbHourlyTransactionStatsIdKey := fmt.Sprintf("%s%v", cacheCkbHourlyTransactionStatsIdPrefix, data.Id)
+	ckbHourlyTransactionStatsTimestampKey := fmt.Sprintf("%s%v", cacheCkbHourlyTransactionStatsTimestampPrefix, data.Timestamp)
+
+	return c.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
+		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?) ON DUPLICATE KEY UPDATE transaction_count=values(transaction_count), transaction_capacity=values(transaction_capacity), update_time=now()", c.table, ckbHourlyTransactionStatsRowsExpectAutoSet)
+
+		return conn.ExecCtx(ctx, query, data.Timestamp, data.TransactionCount, data.TransactionCapacity)
+	}, ckbHourlyTransactionStatsIdKey, ckbHourlyTransactionStatsTimestampKey)
+}
 
 func (c *customCkbHourlyTransactionStatsModel) GetLatestTransactionStats(ctx context.Context) (*CkbHourlyTransactionStats, error) {
 	var resp CkbHourlyTransactionStats
