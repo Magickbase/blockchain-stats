@@ -10,4 +10,6 @@ enum ErrorReason {
   option (errors.default_code) = 500;
 
   UNKNOWN = 0;
+  INVALID_REQUEST_PARAMETERS = 1 [(errors.code) = 400];
+  INVALID_CKB_TRANSACTION_TRACKING_Duration = 2 [(errors.code) = 400];
 }

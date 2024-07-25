@@ -5,7 +5,6 @@ import (
 	v1 "github.com/Magickbase/blockchain-stats/api/datacenter/v1"
 	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/config"
 	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/handler"
-	internalSentry "github.com/Magickbase/blockchain-stats/app/datacenter/internal/sentry"
 	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/svc"
 	"github.com/Magickbase/blockchain-stats/common/utils"
 	"github.com/getsentry/sentry-go"
@@ -30,7 +29,7 @@ func main() {
 	defer server.Stop()
 
 	// init sentry
-	internalSentry.InitSentry(server, c)
+	//internalSentry.InitSentry(server, c)
 
 	ctx := svc.NewServiceContext(c)
 	handler.RegisterHandlers(server, ctx)

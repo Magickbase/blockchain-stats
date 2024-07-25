@@ -2,9 +2,10 @@ package ckb_stats
 
 import (
 	"context"
-
 	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/svc"
+	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/types"
 	"github.com/zeromicro/go-zero/core/logx"
+	"strconv"
 )
 
 type TransactionTrackingLogic struct {
@@ -22,8 +23,21 @@ func NewTransactionTrackingLogic(ctx context.Context, svcCtx *svc.ServiceContext
 	}
 }
 
-func (l *TransactionTrackingLogic) TransactionTracking() error {
-	// todo: add your logic here and delete this line
+func (l *TransactionTrackingLogic) TransactionTracking(req *types.CkbTransactionTrackingReq) (resp *types.CkbTransactionTrackingResp, err error) {
+	statsList, err := l.svcCtx.CkbHourlyTransactionStatsModel.GetStatsByDuration(l.ctx, req.Duration)
+	if err != nil {
+		return resp, err
+	}
 
-	return nil
+	var data []types.CkbHourlyTransactionStats
+
+	for _, stats := range statsList {
+		data = append(data, types.CkbHourlyTransactionStats{
+			Timestamp:           stats.Timestamp,
+			TransactionCount:    stats.TransactionCount,
+			TransactionCapacity: strconv.FormatFloat(stats.TransactionCapacity, 'f', -1, 64),
+		})
+	}
+
+	return &types.CkbTransactionTrackingResp{Data: data}, nil
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlc"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
+	"time"
 
 	"github.com/go-kratos/kratos/v2/errors"
 )
@@ -20,7 +21,8 @@ type (
 	CkbHourlyTransactionStatsModel interface {
 		ckbHourlyTransactionStatsModel
 		Upsert(ctx context.Context, data *CkbHourlyTransactionStats) (sql.Result, error)
-		GetLatestTransactionStats(ctx context.Context) (*CkbHourlyTransactionStats, error)
+		GetLatestStats(ctx context.Context) (*CkbHourlyTransactionStats, error)
+		GetStatsByDuration(ctx context.Context, duration string) ([]*AggregatedStats, error)
 	}
 
 	customCkbHourlyTransactionStatsModel struct {
@@ -39,17 +41,13 @@ func (c customCkbHourlyTransactionStatsModel) Upsert(ctx context.Context, data *
 	}, ckbHourlyTransactionStatsIdKey, ckbHourlyTransactionStatsTimestampKey)
 }
 
-func (c *customCkbHourlyTransactionStatsModel) GetLatestTransactionStats(ctx context.Context) (*CkbHourlyTransactionStats, error) {
+func (c *customCkbHourlyTransactionStatsModel) GetLatestStats(ctx context.Context) (*CkbHourlyTransactionStats, error) {
 	var resp CkbHourlyTransactionStats
 
 	rowBuilder := squirrel.Select(ckbHourlyTransactionStatsRows).From(c.table).OrderBy("timestamp desc").Limit(1)
-	query, args, err := rowBuilder.ToSql()
+	query, args, _ := rowBuilder.ToSql()
 
-	if err != nil {
-		return nil, err
-	}
-
-	err = c.QueryRowNoCacheCtx(ctx, &resp, query, args...)
+	err := c.QueryRowNoCacheCtx(ctx, &resp, query, args...)
 	if err == nil {
 		return &resp, nil
 	} else if errors.Is(err, sqlc.ErrNotFound) {
@@ -59,9 +57,64 @@ func (c *customCkbHourlyTransactionStatsModel) GetLatestTransactionStats(ctx con
 	}
 }
 
+func (c *customCkbHourlyTransactionStatsModel) GetStatsByDuration(ctx context.Context, duration string) ([]*AggregatedStats, error) {
+	var selectExpr string
+	var groupByExpr string
+
+	if duration == "day" || duration == "week" {
+		selectExpr = ckbHourlyTransactionStatsRowsExpectAutoSet
+	} else {
+		selectExpr = "UNIX_TIMESTAMP(DATE(FROM_UNIXTIME(timestamp / 1000))) * 1000 AS timestamp, SUM(transaction_count) AS transaction_count, SUM(transaction_capacity) AS transaction_capacity"
+		groupByExpr = "UNIX_TIMESTAMP(DATE(FROM_UNIXTIME(timestamp / 1000))) * 1000"
+	}
+
+	now := time.Now().UnixNano() / int64(time.Millisecond)
+	var startTime int64
+
+	switch duration {
+	case "day":
+		startTime = now - MillisecondsPerDay
+	case "week":
+		startTime = now - 7*MillisecondsPerDay
+	case "month":
+		startOfMonth := time.Now().AddDate(0, -1, 0)
+		startTime = startOfMonth.UnixNano() / int64(time.Millisecond)
+	case "year":
+		startOfYear := time.Now().AddDate(-1, 0, 0)
+		startTime = startOfYear.UnixNano() / int64(time.Millisecond)
+	case "all":
+		// No additional filtering required for all data
+	}
+
+	queryBuilder := squirrel.Select(selectExpr).From(c.table)
+
+	if duration != "all" {
+		queryBuilder = queryBuilder.Where("timestamp >= ?", startTime)
+	}
+
+	if groupByExpr != "" {
+		queryBuilder = queryBuilder.GroupBy(groupByExpr)
+	}
+
+	query, args, _ := queryBuilder.OrderBy("timestamp").ToSql()
+
+	rows := make([]*AggregatedStats, 0)
+	if err := c.QueryRowsNoCacheCtx(ctx, &rows, query, args...); err != nil {
+		return nil, err
+	}
+
+	return rows, nil
+}
+
 // NewCkbHourlyTransactionStatsModel returns a model for the database table.
 func NewCkbHourlyTransactionStatsModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option) CkbHourlyTransactionStatsModel {
 	return &customCkbHourlyTransactionStatsModel{
 		defaultCkbHourlyTransactionStatsModel: newCkbHourlyTransactionStatsModel(conn, c, opts...),
 	}
+}
+
+type AggregatedStats struct {
+	Timestamp           int64   `db:"timestamp"`
+	TransactionCount    int64   `db:"transaction_count"`
+	TransactionCapacity float64 `db:"transaction_capacity"`
 }

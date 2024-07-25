@@ -58,7 +58,7 @@ func (p *CkbHourlyTransactionStatsProcessor) ProcessTask(ctx context.Context, t 
 }
 
 func (p *CkbHourlyTransactionStatsProcessor) generateTimeRange(ctx context.Context) (int64, int64, error) {
-	stats, err := p.svcCtx.CkbHourlyTransactionStatsModel.GetLatestTransactionStats(ctx)
+	stats, err := p.svcCtx.CkbHourlyTransactionStatsModel.GetLatestStats(ctx)
 	if err != nil && !errors.Is(err, model.ErrNotFound) {
 		return 0, 0, err
 	}

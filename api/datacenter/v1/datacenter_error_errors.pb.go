@@ -22,3 +22,27 @@ func IsUnknown(err error) bool {
 func ErrorUnknown(format string, args ...interface{}) *errors.Error {
 	return errors.New(500, ErrorReason_UNKNOWN.String(), fmt.Sprintf(format, args...))
 }
+
+func IsInvalidRequestParameters(err error) bool {
+	if err == nil {
+		return false
+	}
+	e := errors.FromError(err)
+	return e.Reason == ErrorReason_INVALID_REQUEST_PARAMETERS.String() && e.Code == 400
+}
+
+func ErrorInvalidRequestParameters(format string, args ...interface{}) *errors.Error {
+	return errors.New(400, ErrorReason_INVALID_REQUEST_PARAMETERS.String(), fmt.Sprintf(format, args...))
+}
+
+func IsInvalidCkbTransactionTrackingDuration(err error) bool {
+	if err == nil {
+		return false
+	}
+	e := errors.FromError(err)
+	return e.Reason == ErrorReason_INVALID_CKB_TRANSACTION_TRACKING_Duration.String() && e.Code == 400
+}
+
+func ErrorInvalidCkbTransactionTrackingDuration(format string, args ...interface{}) *errors.Error {
+	return errors.New(400, ErrorReason_INVALID_CKB_TRANSACTION_TRACKING_Duration.String(), fmt.Sprintf(format, args...))
+}

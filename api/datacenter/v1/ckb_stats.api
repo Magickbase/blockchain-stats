@@ -1,6 +1,20 @@
 syntax = "v1"
 
-type ()
+type (
+	CkbTransactionTrackingReq {
+		Duration string `form:"duration,default=all" validate:"oneof=day week month year all"`
+	}
+
+	CkbTransactionTrackingResp {
+		Data []CkbHourlyTransactionStats `json:"data"`
+	}
+
+	CkbHourlyTransactionStats {
+		Timestamp int64 `json:timestamp`
+		TransactionCount int64 `json:transaction_count`
+		TransactionCapacity string `json:transasction_capacity`
+	}
+)
 
 @server(
 	prefix: api/v1
@@ -9,11 +23,10 @@ type ()
 )
 
 service datacenter-api {
-
 	@doc(
 		summary: "/ckb_transaction_tracking"
 		description: "get the count and volume of transactions within the specified range"
 	)
 	@handler TransactionTracking
-	get /ckb_transaction_tracking
+	get /ckb_transaction_tracking (CkbTransactionTrackingReq) returns (CkbTransactionTrackingResp)
 }
