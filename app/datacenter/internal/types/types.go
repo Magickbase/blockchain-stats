@@ -2,9 +2,9 @@
 package types
 
 type CkbHourlyTransactionStats struct {
-	Timestamp           int64  `json:timestamp`
-	TransactionCount    int64  `json:transaction_count`
-	TransactionCapacity string `json:transasction_capacity`
+	Timestamp           int64  `json:"timestamp""`
+	TransactionCount    int64  `json:"transaction_count"`
+	TransactionCapacity string `json:"transasction_capacity"`
 }
 
 type CkbTransactionTrackingReq struct {

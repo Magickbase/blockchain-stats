@@ -16,7 +16,7 @@ COPY app/datacenter/etc /app/etc
 COPY app/datacenter/scheduler/etc /app/scheduler/etc
 
 RUN go build -ldflags="-s -w" -o /app/datacenter/scheduler app/datacenter/scheduler/scheduler.go
-FROM scratch
+FROM alpine:latest
 
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=builder /usr/share/zoneinfo/Asia/Shanghai /usr/share/zoneinfo/Asia/Shanghai
