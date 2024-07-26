@@ -1,7 +1,7 @@
 Name: task-queue
 Host: 0.0.0.0
 Port: 8890
-Mode: test
+Mode: ${MODE}
 
 Log:
   ServiceName: task-queue
@@ -12,6 +12,3 @@ SentryConf:
 Redis:
   Host: ${REDIS_HOST}
   Pass: ${REDIS_PASS}
-
-CkbExplorerDB:
-  DataSource: ${CKB_EXPLORER_DB_DSN}

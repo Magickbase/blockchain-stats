@@ -1,7 +1,7 @@
 Name: scheduler
 Host: 0.0.0.0
 Port: 8889
-Mode: test
+Mode: ${MODE}
 
 Log:
   ServiceName: scheduler
