@@ -171,6 +171,7 @@ func updateCapacityIncrement(rds *redis.Redis, addressID int64, inputIncrement, 
 
 func flushCaches(rds *redis.Redis, pattern string) {
 	keys, _ := rds.Keys(pattern)
+	//nolint:errcheck
 	rds.Del(keys...)
 }
 
