@@ -28,7 +28,6 @@ services:
     container_name: datacenter-scheduler
     environment:
       - TZ=UTC
-      - MODE=${MODE}
       - SCHEDULER_SENTRY_DSN=${SCHEDULER_SENTRY_DSN}
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PASS=${REDIS_PASS}
@@ -46,9 +45,9 @@ services:
     container_name: datacenter-taskqueue
     environment:
       - TZ=UTC
-      - MODE=${MODE}
       - DATACENTER_DB_DSN=${DATACENTER_DB_DSN}
       - CKB_EXPLORER_DB_DSN=${CKB_EXPLORER_DB_DSN}
+      - TASK_QUEUE_SENTRY_DSN=${TASK_QUEUE_SENTRY_DSN}
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PASS=${REDIS_PASS}
       - CACHE_REDIS_HOST=${CACHE_REDIS_HOST}

@@ -10,4 +10,5 @@ import (
 func RegisterSchedulers(ctx context.Context, schedulerSvcCtx *schedulersvc.ServiceContext) {
 	scheduler := schedulerlogic.NewScheduler(schedulerSvcCtx)
 	scheduler.CkbHourlyTransactionStats()
+	scheduler.CkbDailyTransactionLeaderBoard()
 }

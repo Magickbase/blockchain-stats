@@ -1,7 +1,7 @@
 Name: task-queue
 Host: 0.0.0.0
 Port: 8890
-Mode: ${MODE}
+Mode: dev
 
 Log:
   ServiceName: task-queue

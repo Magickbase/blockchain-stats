@@ -6,6 +6,7 @@ type (
 	}
 
 	CronSpec struct {
-		CkbHourlyTransactionStats string
+		CkbHourlyTransactionStats      string
+		CkbDailyTransactionLeaderBoard string
 	}
 )

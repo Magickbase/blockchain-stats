@@ -1,15 +1,19 @@
 Name: scheduler
 Host: 0.0.0.0
 Port: 8889
-Mode: ${MODE}
+Mode: dev
 
 Log:
   ServiceName: scheduler
+
 SentryConf:
   Dsn: ${SCHEDULER_SENTRY_DSN}
+
 Redis:
   Host: ${REDIS_HOST}
   Pass: ${REDIS_PASS}
+
 AsynqScheduler:
   CronSpec:
     CkbHourlyTransactionStats: "@every 0.5m"
+    CkbDailyTransactionLeaderBoard: "@every 30m"

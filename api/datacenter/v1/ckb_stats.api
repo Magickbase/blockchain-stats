@@ -14,6 +14,19 @@ type (
 		TransactionCount int64 `json:"transaction_count"`
 		TransactionCapacity string `json:"transasction_capacity"`
 	}
+
+	CkbTopSendersResp {
+		Data []AddressCapacity `json:"data"`
+	}
+
+	CkbTopReceiversResp {
+		Data []AddressCapacity `json:"data"`
+	}
+
+	AddressCapacity {
+		AddressHash string `json:"address_hash"`
+		Capacity string `json:"capacity"`
+	}
 )
 
 @server(
@@ -29,4 +42,18 @@ service datacenter-api {
 	)
 	@handler TransactionTracking
 	get /ckb_transaction_tracking (CkbTransactionTrackingReq) returns (CkbTransactionTrackingResp)
+
+	@doc(
+		summary: "/ckb_top_senders"
+		description: "calculate the total amount of CKB sent by online addresses within the past 24 hours, updated at the top of each UTC hour"
+	)
+	@handler TopSenders
+	get /ckb_top_senders returns (CkbTopSendersResp)
+
+	@doc(
+		summary: "/ckb_top_receivers"
+		description: "calculate the total amount of CKB received by online addresses within the past 24 hours, updated at the top of each UTC hour"
+	)
+	@handler TopReceivers
+	get /ckb_top_receivers returns (CkbTopReceiversResp)
 }
