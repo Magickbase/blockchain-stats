@@ -20,10 +20,23 @@ type CkbTopSendersResp struct {
 	Data []AddressCapacity `json:"data"`
 }
 
+type CkbTopUdtsResp struct {
+	Data []CkbUdt `json:"data"`
+}
+
 type CkbTransactionTrackingReq struct {
 	Duration string `form:"duration,default=all" validate:"oneof=day week month year all"`
 }
 
 type CkbTransactionTrackingResp struct {
 	Data []CkbHourlyTransactionStats `json:"data"`
+}
+
+type CkbUdt struct {
+	CodeHash                string `json:"code_hash"`
+	HashType                string `json:"hash_type"`
+	Args                    string `json:"args"`
+	FullName                string `json:"full_name"`
+	Symbol                  string `json:"symbol"`
+	H24CkbTransactionsCount int64  `json:"h24_ckb_transactions_count"`
 }

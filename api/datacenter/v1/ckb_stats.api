@@ -15,6 +15,19 @@ type (
 		TransactionCapacity string `json:"transasction_capacity"`
 	}
 
+	CkbTopUdtsResp {
+		Data []CkbUdt `json:"data"`
+	}
+
+	CkbUdt {
+		CodeHash                string `json:"code_hash"`
+		HashType                string `json:"hash_type"`
+		Args                    string `json:"args"`
+		FullName                string `json:"full_name"`
+		Symbol                  string `json:"symbol"`
+		H24CkbTransactionsCount int64  `json:"h24_ckb_transactions_count"`
+	}
+
 	CkbTopSendersResp {
 		Data []AddressCapacity `json:"data"`
 	}
@@ -27,6 +40,7 @@ type (
 		AddressHash string `json:"address_hash"`
 		Capacity string `json:"capacity"`
 	}
+
 )
 
 @server(
@@ -37,23 +51,30 @@ type (
 
 service datacenter-api {
 	@doc(
-		summary: "/ckb_transaction_tracking"
+		summary: "/transaction_tracking"
 		description: "get the count and volume of transactions within the specified range"
 	)
 	@handler TransactionTracking
-	get /ckb_transaction_tracking (CkbTransactionTrackingReq) returns (CkbTransactionTrackingResp)
+	get /transaction_tracking (CkbTransactionTrackingReq) returns (CkbTransactionTrackingResp)
 
 	@doc(
-		summary: "/ckb_top_senders"
+		summary: "/hot_contracts"
+		description: "calculate and rank the number of online contract transactions within the past 24 hours, updated at the top of each UTC hour."
+	)
+	@handler HotContracts
+	get /hot_contracts returns (CkbTopUdtsResp)
+
+	@doc(
+		summary: "/top_senders"
 		description: "calculate the total amount of CKB sent by online addresses within the past 24 hours, updated at the top of each UTC hour"
 	)
 	@handler TopSenders
-	get /ckb_top_senders returns (CkbTopSendersResp)
+	get /top_senders returns (CkbTopSendersResp)
 
 	@doc(
-		summary: "/ckb_top_receivers"
+		summary: "/top_receivers"
 		description: "calculate the total amount of CKB received by online addresses within the past 24 hours, updated at the top of each UTC hour"
 	)
 	@handler TopReceivers
-	get /ckb_top_receivers returns (CkbTopReceiversResp)
+	get /top_receivers returns (CkbTopReceiversResp)
 }

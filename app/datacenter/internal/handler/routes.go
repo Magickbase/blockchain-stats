@@ -15,21 +15,27 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	server.AddRoutes(
 		[]rest.Route{
 			{
-				// /ckb_top_receivers
+				// /hot_contracts
 				Method:  http.MethodGet,
-				Path:    "/ckb_top_receivers",
+				Path:    "/hot_contracts",
+				Handler: ckb_stats.HotContractsHandler(serverCtx),
+			},
+			{
+				// /top_receivers
+				Method:  http.MethodGet,
+				Path:    "/top_receivers",
 				Handler: ckb_stats.TopReceiversHandler(serverCtx),
 			},
 			{
-				// /ckb_top_senders
+				// /top_senders
 				Method:  http.MethodGet,
-				Path:    "/ckb_top_senders",
+				Path:    "/top_senders",
 				Handler: ckb_stats.TopSendersHandler(serverCtx),
 			},
 			{
-				// /ckb_transaction_tracking
+				// /transaction_tracking
 				Method:  http.MethodGet,
-				Path:    "/ckb_transaction_tracking",
+				Path:    "/transaction_tracking",
 				Handler: ckb_stats.TransactionTrackingHandler(serverCtx),
 			},
 		},
