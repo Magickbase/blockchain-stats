@@ -54,7 +54,11 @@ func (p *CkbDailyTransactionLeaderBoardProcessor) ProcessTask(ctx context.Contex
 	}
 
 	newTimestamp := timeRange[len(timeRange)-1]
-	return rds.Set(utils.LeaderBoardTimestampKey, strconv.FormatInt(newTimestamp, 10))
+	if err := rds.Set(utils.LeaderBoardTimestampKey, strconv.FormatInt(newTimestamp, 10)); err != nil {
+		return err
+	}
+	
+	return updateCacheKeyTTL(rds, utils.LeaderBoardTimestampKey)
 }
 
 func (p *CkbDailyTransactionLeaderBoardProcessor) processInputCapacities(ctx context.Context, rds *redis.Redis, startTimestamp, endTimestamp int64) error {
@@ -165,6 +169,9 @@ func updateCapacityIncrement(rds *redis.Redis, addressID int64, inputIncrement, 
 	if _, err := rds.HincrbyFloat(addressKey, "output_capacities", outputIncrement); err != nil {
 		return err
 	}
+	if err := updateCacheKeyTTL(rds, addressKey); err != nil {
+		return err
+	}
 
 	inputCapacitiesStr, _ := rds.Hget(addressKey, "input_capacities")
 	inputCapacity, _ := strconv.ParseFloat(inputCapacitiesStr, 64)
@@ -174,6 +181,19 @@ func updateCapacityIncrement(rds *redis.Redis, addressID int64, inputIncrement, 
 
 	if _, err := rds.ZaddFloat(utils.LeaderBoardScoreKey, score, strconv.FormatInt(addressID, 10)); err != nil {
 		return err
+	}
+
+	return updateCacheKeyTTL(rds, utils.LeaderBoardScoreKey)
+}
+
+func updateCacheKeyTTL(rds *redis.Redis, key string) error {
+	if ttl, _ := rds.Ttl(key); ttl <= 0 {
+		now := time.Now().UTC()
+		expireTime := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC).Unix()
+
+		if err := rds.Expireat(key, expireTime); err != nil {
+			return err
+		}
 	}
 
 	return nil
