@@ -8,5 +8,6 @@ type (
 	CronSpec struct {
 		CkbHourlyTransactionStats      string
 		CkbDailyTransactionLeaderBoard string
+		CkbTopHolders                  string
 	}
 )

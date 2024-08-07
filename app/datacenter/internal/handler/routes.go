@@ -21,6 +21,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: ckb_stats.HotContractsHandler(serverCtx),
 			},
 			{
+				// /top_holders
+				Method:  http.MethodGet,
+				Path:    "/top_holders",
+				Handler: ckb_stats.TopHoldersHandler(serverCtx),
+			},
+			{
 				// /top_receivers
 				Method:  http.MethodGet,
 				Path:    "/top_receivers",

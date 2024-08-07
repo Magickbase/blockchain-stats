@@ -41,6 +41,16 @@ type (
 		Capacity string `json:"capacity"`
 	}
 
+
+	CkbTopHoldersResp {
+		Data []AddressBalance `json:"data"`
+	}
+
+	AddressBalance {
+		AddressHash string `json:"address_hash"`
+		Balance string `json:"balance"`
+		BalancePercentage string `json:"balance_percentage"`
+	}
 )
 
 @server(
@@ -77,4 +87,11 @@ service datacenter-api {
 	)
 	@handler TopReceivers
 	get /top_receivers returns (CkbTopReceiversResp)
+
+	@doc(
+		summary: "/top_holders"
+		description: "count the balances and the number of transactions in the last 24 hours for the top 100 addresses, sorted and updated hourly at UTC"
+	)
+	@handler TopHolders
+	get /top_holders returns (CkbTopHoldersResp)
 }

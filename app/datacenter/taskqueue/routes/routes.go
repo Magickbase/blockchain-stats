@@ -14,6 +14,7 @@ func RegisterHandlers(ctx context.Context, svcCtx *svc.ServiceContext, jobSvcCtx
 	mux := asynq.NewServeMux()
 	mux.Handle(jobtypes.ScheduleCkbHourlyTransactionStats, logic.NewCkbHourlyTransactionStatsProcessor(svcCtx, jobSvcCtx))
 	mux.Handle(jobtypes.ScheduleCkbDailyTransactionLeaderBoard, logic.NewCkbDailyTransactionLeaderBoardProcessor(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleCkbTopHolders, logic.NewCkbTopHoldersProcessor(svcCtx, jobSvcCtx))
 
 	return mux
 }

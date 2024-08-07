@@ -17,3 +17,4 @@ AsynqScheduler:
   CronSpec:
     CkbHourlyTransactionStats: "@every 0.5m"
     CkbDailyTransactionLeaderBoard: "0 * * * *"
+    CkbTopHolders: "0 * * * *"
