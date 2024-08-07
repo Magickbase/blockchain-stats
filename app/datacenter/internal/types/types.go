@@ -2,9 +2,11 @@
 package types
 
 type AddressBalance struct {
-	AddressHash       string `json:"address_hash"`
-	Balance           string `json:"balance"`
-	BalancePercentage string `json:"balance_percentage"`
+	AddressHash             string  `json:"address_hash"`
+	Balance                 string  `json:"balance"`
+	BalancePercentage       float64 `json:"balance_percentage"`
+	H24CkbTransactionsCount float64 `json:"h24_ckb_transactions_count"`
+	LatestBlockTimestamp    float64 `json:"latest_block_timestamp"`
 }
 
 type AddressCapacity struct {

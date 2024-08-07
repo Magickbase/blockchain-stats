@@ -11,6 +11,7 @@ import (
 	"github.com/Masterminds/squirrel"
 	"github.com/hibiken/asynq"
 	"strconv"
+	"time"
 )
 
 type CkbTopHoldersProcessor struct {
@@ -26,7 +27,7 @@ func NewCkbTopHoldersProcessor(svcCtx *svc.ServiceContext, jobSvcCtx *jobsvc.Ser
 }
 
 func (p *CkbTopHoldersProcessor) ProcessTask(ctx context.Context, t *asynq.Task) error {
-	totalBalance, err := p.getTotalBalance(ctx)
+	totalBalance, err := p.calculateTotalBalance(ctx)
 	if err != nil {
 		return err
 	}
@@ -36,13 +37,14 @@ func (p *CkbTopHoldersProcessor) ProcessTask(ctx context.Context, t *asynq.Task)
 		return err
 	}
 
-	for _, addr := range addresses {
-		balancePercentage := addr.Balance / totalBalance
-		balancePercentage, _ = strconv.ParseFloat(fmt.Sprintf("%.8f", balancePercentage), 64)
-		addr.BalancePercentage = balancePercentage
+	addressIds := extractAddressIds(addresses)
+	transactions, err := p.getTransactions(ctx, addressIds)
+	if err != nil {
+		return err
 	}
 
-	jsonData, err := json.Marshal(addresses)
+	topHolders := computeTopHolders(addresses, totalBalance, transactions)
+	jsonData, err := json.Marshal(topHolders)
 	if err != nil {
 		return err
 	}
@@ -50,18 +52,7 @@ func (p *CkbTopHoldersProcessor) ProcessTask(ctx context.Context, t *asynq.Task)
 	return p.svcCtx.RedisClient.Set(utils.LeaderBoardTopHolders, string(jsonData))
 }
 
-func (p *CkbTopHoldersProcessor) getAddresses(ctx context.Context) ([]*address, error) {
-	query, args, _ := squirrel.Select("address_hash, balance, 0 AS balance_percentage").From("addresses").OrderBy("balance desc").Limit(100).ToSql()
-
-	var results []*address
-	if err := p.svcCtx.CkbExplorerSqlConn.QueryRowsCtx(ctx, &results, query, args...); err != nil {
-		return nil, err
-	}
-
-	return results, nil
-}
-
-func (p *CkbTopHoldersProcessor) getTotalBalance(ctx context.Context) (float64, error) {
+func (p *CkbTopHoldersProcessor) calculateTotalBalance(ctx context.Context) (float64, error) {
 	query, args, _ := squirrel.Select("SUM(balance)").From("addresses").ToSql()
 
 	var balance float64
@@ -72,8 +63,111 @@ func (p *CkbTopHoldersProcessor) getTotalBalance(ctx context.Context) (float64, 
 	return balance, nil
 }
 
-type address struct {
-	AddressHash       string  `json:"address_hash"`
-	Balance           float64 `json:"balance"`
-	BalancePercentage float64 `json:"balance_percentage"`
+func (p *CkbTopHoldersProcessor) getAddresses(ctx context.Context) ([]address, error) {
+	query, args, _ := squirrel.Select("id, address_hash, balance").
+		From("addresses").
+		Where(squirrel.Eq{"visible": true}).
+		OrderBy("balance desc").
+		PlaceholderFormat(squirrel.Dollar).
+		Limit(100).ToSql()
+
+	var results []address
+	if err := p.svcCtx.CkbExplorerSqlConn.QueryRowsCtx(ctx, &results, query, args...); err != nil {
+		return nil, err
+	}
+
+	return results, nil
 }
+
+func (p *CkbTopHoldersProcessor) getTransactions(ctx context.Context, addressIds []int64) ([]transaction, error) {
+	timeRange := generateTopHoldersTimeRange()
+	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
+	clause := "INNER JOIN account_books ON account_books.ckb_transaction_id = ckb_transactions.id INNER JOIN addresses ON addresses.id = account_books.address_id"
+	query, args, _ := psql.Select("addresses.id as address_id, COUNT(ckb_transactions.id) as transactions_count, MAX(ckb_transactions.block_timestamp) as latest_block_timestamp").
+		From("ckb_transactions").
+		JoinClause(clause).
+		Where(squirrel.GtOrEq{"ckb_transactions.block_timestamp": timeRange[0]}).
+		Where(squirrel.Lt{"ckb_transactions.block_timestamp": timeRange[1]}).
+		Where(squirrel.Eq{"addresses.id": addressIds}).
+		GroupBy("addresses.id").
+		ToSql()
+
+	var results []transaction
+	if err := p.svcCtx.CkbExplorerSqlConn.QueryRowsCtx(ctx, &results, query, args...); err != nil {
+		return nil, err
+	}
+
+	return results, nil
+}
+
+func generateTopHoldersTimeRange() []int64 {
+	now := time.Now()
+	truncatedNow := now.Truncate(time.Hour)
+	currentHourTimestamp := truncatedNow.UnixMilli()
+	previousDayHour := truncatedNow.Add(-24 * time.Hour)
+	previousDayHourTimestamp := previousDayHour.UnixMilli()
+
+	return []int64{previousDayHourTimestamp, currentHourTimestamp}
+}
+
+func extractAddressIds(addresses []address) []int64 {
+	var ids []int64
+	for _, address := range addresses {
+		ids = append(ids, address.Id)
+	}
+	return ids
+}
+
+func mapTransactionsByAddressId(transactions []transaction) map[int64]transaction {
+	txnMap := make(map[int64]transaction)
+	for _, txn := range transactions {
+		txnMap[txn.AddressId] = txn
+	}
+	return txnMap
+}
+
+func computeTopHolders(addresses []address, totalBalance float64, transactions []transaction) []topHolder {
+	transactionsMap := mapTransactionsByAddressId(transactions)
+
+	var holders []topHolder
+	for _, addr := range addresses {
+		percentage := addr.Balance / totalBalance
+		formattedPercentage, _ := strconv.ParseFloat(fmt.Sprintf("%.8f", percentage), 64)
+
+		txn, exists := transactionsMap[addr.Id]
+		if !exists {
+			txn = transaction{
+				AddressId:            addr.Id,
+				TransactionsCount:    0,
+				LatestBlockTimestamp: 0,
+			}
+		}
+
+		holders = append(holders, topHolder{
+			address:           addr,
+			transaction:       txn,
+			BalancePercentage: formattedPercentage,
+		})
+	}
+	return holders
+}
+
+type (
+	topHolder struct {
+		address
+		transaction
+		BalancePercentage float64 `json:"balance_percentage"`
+	}
+
+	address struct {
+		Id          int64   `json:"id"`
+		AddressHash string  `json:"address_hash"`
+		Balance     float64 `json:"balance"`
+	}
+
+	transaction struct {
+		AddressId            int64 `json:"address_id"`
+		TransactionsCount    int64 `json:"transactions_count"`
+		LatestBlockTimestamp int64 `json:"latest_block_timestamp"`
+	}
+)

@@ -41,9 +41,11 @@ func (l *TopHoldersLogic) TopHolders() (resp *types.CkbTopHoldersResp, err error
 	data := make([]types.AddressBalance, len(addresses))
 	for i, address := range addresses {
 		data[i] = types.AddressBalance{
-			AddressHash:       address["address_hash"].(string),
-			Balance:           strconv.FormatFloat(address["balance"].(float64), 'f', -1, 64),
-			BalancePercentage: strconv.FormatFloat(address["balance_percentage"].(float64), 'f', -1, 64),
+			AddressHash:             address["address_hash"].(string),
+			Balance:                 strconv.FormatFloat(address["balance"].(float64), 'f', -1, 64),
+			BalancePercentage:       address["balance_percentage"].(float64),
+			H24CkbTransactionsCount: address["transactions_count"].(float64),
+			LatestBlockTimestamp:    address["latest_block_timestamp"].(float64),
 		}
 	}
 

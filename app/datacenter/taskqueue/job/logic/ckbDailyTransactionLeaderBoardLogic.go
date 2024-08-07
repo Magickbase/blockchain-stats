@@ -35,7 +35,7 @@ func (p *CkbDailyTransactionLeaderBoardProcessor) ProcessTask(ctx context.Contex
 	flushCaches(rds, utils.LeaderBoardScoreKey)
 	flushCaches(rds, fmt.Sprintf(utils.LeaderBoardAddressKeyPrefix+"*"))
 
-	timeRange := generateTimeRange()
+	timeRange := generateLeaderBoardTimeRange()
 	for i := 0; i < len(timeRange)-1; i++ {
 		startTimestamp, endTimestamp := timeRange[i], timeRange[i+1]
 		logx.Infof("[CkbDailyTransactionLeaderBoardProcessor] startTimestamp: %v, endTimestamp: %v", startTimestamp, endTimestamp)
@@ -128,7 +128,7 @@ func (p *CkbDailyTransactionLeaderBoardProcessor) getOutputCapacities(ctx contex
 	return results, nil
 }
 
-func generateTimeRange() []int64 {
+func generateLeaderBoardTimeRange() []int64 {
 	now := time.Now().UTC()
 	var timeRange []int64
 

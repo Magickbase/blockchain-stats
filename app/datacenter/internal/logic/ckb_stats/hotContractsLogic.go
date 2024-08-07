@@ -73,9 +73,3 @@ type udt struct {
 	Symbol                  sql.NullString `db:"symbol"`
 	H24CkbTransactionsCount sql.NullInt64  `db:"h24_ckb_transactions_count"`
 }
-
-type topHolders struct {
-	addressHash       string  `db:"address_hash"`
-	balance           float64 `db:"balance"`
-	balancePercentage float64 `db:"balance_percentage"`
-}
