@@ -36,8 +36,6 @@ func main() {
 		panic(err)
 	}
 
-	logx.Infof("conf: %+v", taskQueueConf)
-
 	svcCtx := svc.NewServiceContext(datacenterConf)
 	ctx := context.Background()
 	jobSvcContext := jobsvc.NewServiceContext(taskQueueConf)

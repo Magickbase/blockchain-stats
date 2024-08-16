@@ -9,5 +9,6 @@ type (
 		CkbHourlyTransactionStats      string
 		CkbDailyTransactionLeaderBoard string
 		CkbTopHolders                  string
+		CkbUdtIndicators               string
 	}
 )

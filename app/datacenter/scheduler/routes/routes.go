@@ -12,4 +12,5 @@ func RegisterSchedulers(ctx context.Context, schedulerSvcCtx *schedulersvc.Servi
 	scheduler.CkbHourlyTransactionStats()
 	scheduler.CkbDailyTransactionLeaderBoard()
 	scheduler.CkbTopHolders()
+	scheduler.CkbUdtIndicators()
 }
