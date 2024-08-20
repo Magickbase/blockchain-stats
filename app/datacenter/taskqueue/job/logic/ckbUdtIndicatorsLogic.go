@@ -3,7 +3,6 @@ package logic
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/svc"
@@ -85,14 +84,14 @@ func (p *CkbUdtIndicatorsProcessor) generateExecutorTask(ctx context.Context, ud
 }
 
 func (p *CkbUdtIndicatorsProcessor) calcIndicators(ctx context.Context, payload jobtypes.CkbUdtIndicatorsPayload) error {
-	indicator, err := p.svcCtx.CkbUdtIndicatorsModel.GetLatestIndicator(ctx, payload.Id)
+	indicator, err := p.svcCtx.CkbUdtIndicatorsModel.GetLatestIndicator(ctx, payload.TypeHash)
 	if err != nil && !errors.Is(err, model.ErrNotFound) {
 		return err
 	}
 
 	var ms int64 = 0
 	if err == nil {
-		ms = indicator.Timestamp.Int64
+		ms = indicator.Timestamp
 	}
 
 	timeRange := generateUdtIndicatorsTimeRange(ms)
@@ -104,7 +103,7 @@ func (p *CkbUdtIndicatorsProcessor) calcIndicators(ctx context.Context, payload 
 		startTimestamp, endTimestamp := timeRange[i], timeRange[i+1]
 		logx.Infof("[CkbUdtIndicatorsProcessor] typeHash: %s, startTimestamp: %v, endTimestamp: %v", payload.TypeHash, startTimestamp, endTimestamp)
 
-		indicators := &model.CkbUdtIndicators{UdtId: payload.Id, Timestamp: sql.NullInt64{Int64: endTimestamp, Valid: true}}
+		indicators := &model.CkbUdtIndicators{TypeHash: payload.TypeHash, Timestamp: endTimestamp}
 
 		if err := p.calcTransactionIndicators(ctx, payload, startTimestamp, endTimestamp, indicators); err != nil {
 			return err

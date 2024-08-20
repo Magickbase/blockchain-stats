@@ -14,6 +14,13 @@ type AddressCapacity struct {
 	Capacity    string `json:"capacity"`
 }
 
+type CkbHoldersPercentageDistribution struct {
+	Top100 float64 `json:"top100"`
+	Top50  float64 `json:"top50"`
+	Top20  float64 `json:"top20"`
+	Top10  float64 `json:"top10"`
+}
+
 type CkbHourlyTransactionStats struct {
 	Timestamp           int64  `json:"timestamp""`
 	TransactionCount    int64  `json:"transaction_count"`
@@ -55,10 +62,26 @@ type CkbUdt struct {
 	TypeHash                string `json:"type_hash"`
 }
 
+type CkbUdtIndicators struct {
+	Timestamp                     int64                            `json:"timestamp""`
+	TransactionsCount             int64                            `json:"transactions_count"`
+	TransactionsUdtAmount         string                           `json:"transactions_udt_amount"`
+	HoldersCount                  int64                            `json:"holders_count"`
+	HoldersPercentageDistribution CkbHoldersPercentageDistribution `json:"holders_percentage_distribution"`
+}
+
+type CkbUdtIndicatorsResp struct {
+	Data []CkbUdtIndicators `json:"data"`
+}
+
 type CkbUdtsAnalyzeReq struct {
+	TypeHash string `path:"type_hash"`
+}
+
+type CkbUdtsSearchReq struct {
 	Q string `form:"q"`
 }
 
-type CkbUdtsAnalyzeResp struct {
+type CkbUdtsSearchResp struct {
 	Data []CkbUdt `json:"data"`
 }

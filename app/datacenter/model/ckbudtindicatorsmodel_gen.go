@@ -22,15 +22,15 @@ var (
 	ckbUdtIndicatorsRowsExpectAutoSet   = strings.Join(stringx.Remove(ckbUdtIndicatorsFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), ",")
 	ckbUdtIndicatorsRowsWithPlaceHolder = strings.Join(stringx.Remove(ckbUdtIndicatorsFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), "=?,") + "=?"
 
-	cacheCkbUdtIndicatorsIdPrefix             = "cache:ckbUdtIndicators:id:"
-	cacheCkbUdtIndicatorsUdtIdTimestampPrefix = "cache:ckbUdtIndicators:udtId:timestamp:"
+	cacheCkbUdtIndicatorsIdPrefix                = "cache:ckbUdtIndicators:id:"
+	cacheCkbUdtIndicatorsTypeHashTimestampPrefix = "cache:ckbUdtIndicators:typeHash:timestamp:"
 )
 
 type (
 	ckbUdtIndicatorsModel interface {
 		Insert(ctx context.Context, data *CkbUdtIndicators) (sql.Result, error)
 		FindOne(ctx context.Context, id int64) (*CkbUdtIndicators, error)
-		FindOneByUdtIdTimestamp(ctx context.Context, udtId int64, timestamp sql.NullInt64) (*CkbUdtIndicators, error)
+		FindOneByTypeHashTimestamp(ctx context.Context, typeHash string, timestamp int64) (*CkbUdtIndicators, error)
 		Update(ctx context.Context, data *CkbUdtIndicators) error
 		Delete(ctx context.Context, id int64) error
 	}
@@ -41,15 +41,15 @@ type (
 	}
 
 	CkbUdtIndicators struct {
-		Id                            int64         `db:"id"`                              // id primary key
-		UdtId                         int64         `db:"udt_id"`                          // udts primary key
-		Timestamp                     sql.NullInt64 `db:"timestamp"`                       // indicators timestamp
-		TransactionsCount             int64         `db:"transactions_count"`              // daily total transactions count
-		TransactionsUdtAmount         float64       `db:"transactions_udt_amount"`         // daily total transactions udt_amount
-		HoldersCount                  int64         `db:"holders_count"`                   // daily total holders count
-		HoldersPercentageDistribution string        `db:"holders_percentage_distribution"` // daily top holders percentage distribution
-		CreateTime                    time.Time     `db:"create_time"`                     // created time
-		UpdateTime                    time.Time     `db:"update_time"`                     // updated time
+		Id                            int64     `db:"id"`                              // id primary key
+		TypeHash                      string    `db:"type_hash"`                       // udts type_hash
+		Timestamp                     int64     `db:"timestamp"`                       // indicators timestamp
+		TransactionsCount             int64     `db:"transactions_count"`              // daily total transactions count
+		TransactionsUdtAmount         float64   `db:"transactions_udt_amount"`         // daily total transactions udt_amount
+		HoldersCount                  int64     `db:"holders_count"`                   // daily total holders count
+		HoldersPercentageDistribution string    `db:"holders_percentage_distribution"` // daily top holders percentage distribution
+		CreateTime                    time.Time `db:"create_time"`                     // created time
+		UpdateTime                    time.Time `db:"update_time"`                     // updated time
 	}
 )
 
@@ -67,11 +67,11 @@ func (m *defaultCkbUdtIndicatorsModel) Delete(ctx context.Context, id int64) err
 	}
 
 	ckbUdtIndicatorsIdKey := fmt.Sprintf("%s%v", cacheCkbUdtIndicatorsIdPrefix, id)
-	ckbUdtIndicatorsUdtIdTimestampKey := fmt.Sprintf("%s%v:%v", cacheCkbUdtIndicatorsUdtIdTimestampPrefix, data.UdtId, data.Timestamp)
+	ckbUdtIndicatorsTypeHashTimestampKey := fmt.Sprintf("%s%v:%v", cacheCkbUdtIndicatorsTypeHashTimestampPrefix, data.TypeHash, data.Timestamp)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("delete from %s where `id` = ?", m.table)
 		return conn.ExecCtx(ctx, query, id)
-	}, ckbUdtIndicatorsIdKey, ckbUdtIndicatorsUdtIdTimestampKey)
+	}, ckbUdtIndicatorsIdKey, ckbUdtIndicatorsTypeHashTimestampKey)
 	return err
 }
 
@@ -92,12 +92,12 @@ func (m *defaultCkbUdtIndicatorsModel) FindOne(ctx context.Context, id int64) (*
 	}
 }
 
-func (m *defaultCkbUdtIndicatorsModel) FindOneByUdtIdTimestamp(ctx context.Context, udtId int64, timestamp sql.NullInt64) (*CkbUdtIndicators, error) {
-	ckbUdtIndicatorsUdtIdTimestampKey := fmt.Sprintf("%s%v:%v", cacheCkbUdtIndicatorsUdtIdTimestampPrefix, udtId, timestamp)
+func (m *defaultCkbUdtIndicatorsModel) FindOneByTypeHashTimestamp(ctx context.Context, typeHash string, timestamp int64) (*CkbUdtIndicators, error) {
+	ckbUdtIndicatorsTypeHashTimestampKey := fmt.Sprintf("%s%v:%v", cacheCkbUdtIndicatorsTypeHashTimestampPrefix, typeHash, timestamp)
 	var resp CkbUdtIndicators
-	err := m.QueryRowIndexCtx(ctx, &resp, ckbUdtIndicatorsUdtIdTimestampKey, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
-		query := fmt.Sprintf("select %s from %s where `udt_id` = ? and `timestamp` = ? limit 1", ckbUdtIndicatorsRows, m.table)
-		if err := conn.QueryRowCtx(ctx, &resp, query, udtId, timestamp); err != nil {
+	err := m.QueryRowIndexCtx(ctx, &resp, ckbUdtIndicatorsTypeHashTimestampKey, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
+		query := fmt.Sprintf("select %s from %s where `type_hash` = ? and `timestamp` = ? limit 1", ckbUdtIndicatorsRows, m.table)
+		if err := conn.QueryRowCtx(ctx, &resp, query, typeHash, timestamp); err != nil {
 			return nil, err
 		}
 		return resp.Id, nil
@@ -114,11 +114,11 @@ func (m *defaultCkbUdtIndicatorsModel) FindOneByUdtIdTimestamp(ctx context.Conte
 
 func (m *defaultCkbUdtIndicatorsModel) Insert(ctx context.Context, data *CkbUdtIndicators) (sql.Result, error) {
 	ckbUdtIndicatorsIdKey := fmt.Sprintf("%s%v", cacheCkbUdtIndicatorsIdPrefix, data.Id)
-	ckbUdtIndicatorsUdtIdTimestampKey := fmt.Sprintf("%s%v:%v", cacheCkbUdtIndicatorsUdtIdTimestampPrefix, data.UdtId, data.Timestamp)
+	ckbUdtIndicatorsTypeHashTimestampKey := fmt.Sprintf("%s%v:%v", cacheCkbUdtIndicatorsTypeHashTimestampPrefix, data.TypeHash, data.Timestamp)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?)", m.table, ckbUdtIndicatorsRowsExpectAutoSet)
-		return conn.ExecCtx(ctx, query, data.UdtId, data.Timestamp, data.TransactionsCount, data.TransactionsUdtAmount, data.HoldersCount, data.HoldersPercentageDistribution)
-	}, ckbUdtIndicatorsIdKey, ckbUdtIndicatorsUdtIdTimestampKey)
+		return conn.ExecCtx(ctx, query, data.TypeHash, data.Timestamp, data.TransactionsCount, data.TransactionsUdtAmount, data.HoldersCount, data.HoldersPercentageDistribution)
+	}, ckbUdtIndicatorsIdKey, ckbUdtIndicatorsTypeHashTimestampKey)
 	return ret, err
 }
 
@@ -129,11 +129,11 @@ func (m *defaultCkbUdtIndicatorsModel) Update(ctx context.Context, newData *CkbU
 	}
 
 	ckbUdtIndicatorsIdKey := fmt.Sprintf("%s%v", cacheCkbUdtIndicatorsIdPrefix, data.Id)
-	ckbUdtIndicatorsUdtIdTimestampKey := fmt.Sprintf("%s%v:%v", cacheCkbUdtIndicatorsUdtIdTimestampPrefix, data.UdtId, data.Timestamp)
+	ckbUdtIndicatorsTypeHashTimestampKey := fmt.Sprintf("%s%v:%v", cacheCkbUdtIndicatorsTypeHashTimestampPrefix, data.TypeHash, data.Timestamp)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, ckbUdtIndicatorsRowsWithPlaceHolder)
-		return conn.ExecCtx(ctx, query, newData.UdtId, newData.Timestamp, newData.TransactionsCount, newData.TransactionsUdtAmount, newData.HoldersCount, newData.HoldersPercentageDistribution, newData.Id)
-	}, ckbUdtIndicatorsIdKey, ckbUdtIndicatorsUdtIdTimestampKey)
+		return conn.ExecCtx(ctx, query, newData.TypeHash, newData.Timestamp, newData.TransactionsCount, newData.TransactionsUdtAmount, newData.HoldersCount, newData.HoldersPercentageDistribution, newData.Id)
+	}, ckbUdtIndicatorsIdKey, ckbUdtIndicatorsTypeHashTimestampKey)
 	return err
 }
 

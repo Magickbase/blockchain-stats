@@ -17,21 +17,22 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
-type UdtsAnalyzeLogic struct {
+type UdtsSearchLogic struct {
 	logx.Logger
 	ctx    context.Context
 	svcCtx *svc.ServiceContext
 }
 
-func NewUdtsAnalyzeLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UdtsAnalyzeLogic {
-	return &UdtsAnalyzeLogic{
+// /udts/search
+func NewUdtsSearchLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UdtsSearchLogic {
+	return &UdtsSearchLogic{
 		Logger: logx.WithContext(ctx),
 		ctx:    ctx,
 		svcCtx: svcCtx,
 	}
 }
 
-func (l *UdtsAnalyzeLogic) UdtsAnalyze(req *types.CkbUdtsAnalyzeReq) (resp *types.CkbUdtsAnalyzeResp, err error) {
+func (l *UdtsSearchLogic) UdtsSearch(req *types.CkbUdtsSearchReq) (resp *types.CkbUdtsSearchResp, err error) {
 	udtList, err := l.getUdts(req.Q)
 	if errors.Is(err, model.ErrNotFound) {
 		return nil, v1.ErrorUdtNotFound("search key %s not found", req.Q)
@@ -55,10 +56,10 @@ func (l *UdtsAnalyzeLogic) UdtsAnalyze(req *types.CkbUdtsAnalyzeReq) (resp *type
 		}
 	}
 
-	return &types.CkbUdtsAnalyzeResp{Data: data}, nil
+	return &types.CkbUdtsSearchResp{Data: data}, nil
 }
 
-func (l *UdtsAnalyzeLogic) getUdts(q string) ([]udt, error) {
+func (l *UdtsSearchLogic) getUdts(q string) ([]udt, error) {
 	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 	query, args, _ := psql.Select("*").
 		From("udts").

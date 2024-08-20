@@ -19,7 +19,8 @@ type (
 	CkbUdtIndicatorsModel interface {
 		ckbUdtIndicatorsModel
 		Upsert(ctx context.Context, data *CkbUdtIndicators) (sql.Result, error)
-		GetLatestIndicator(ctx context.Context, udtId int64) (*CkbUdtIndicators, error)
+		GetLatestIndicator(ctx context.Context, typeHash string) (*CkbUdtIndicators, error)
+		IndicatorList(ctx context.Context, typeHash string) ([]*CkbUdtIndicators, error)
 	}
 
 	customCkbUdtIndicatorsModel struct {
@@ -36,7 +37,7 @@ func NewCkbUdtIndicatorsModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cach
 
 func (c customCkbUdtIndicatorsModel) Upsert(ctx context.Context, data *CkbUdtIndicators) (sql.Result, error) {
 	ckbUdtIndicatorsIdKey := fmt.Sprintf("%s%v", cacheCkbUdtIndicatorsIdPrefix, data.Id)
-	ckbUdtIndicatorsUdtIdTimestampKey := fmt.Sprintf("%s%v:%v", cacheCkbUdtIndicatorsUdtIdTimestampPrefix, data.UdtId, data.Timestamp)
+	ckbUdtIndicatorsTypeHashTimestampKey := fmt.Sprintf("%s%v:%v", cacheCkbUdtIndicatorsTypeHashTimestampPrefix, data.TypeHash, data.Timestamp)
 
 	return c.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE "+
@@ -46,16 +47,16 @@ func (c customCkbUdtIndicatorsModel) Upsert(ctx context.Context, data *CkbUdtInd
 			"holders_percentage_distribution=values(holders_percentage_distribution), "+
 			"update_time=now()", c.table, ckbUdtIndicatorsRowsExpectAutoSet)
 
-		return conn.ExecCtx(ctx, query, data.UdtId, data.Timestamp,
+		return conn.ExecCtx(ctx, query, data.TypeHash, data.Timestamp,
 			data.TransactionsCount, data.TransactionsUdtAmount, data.HoldersCount, data.HoldersPercentageDistribution)
-	}, ckbUdtIndicatorsIdKey, ckbUdtIndicatorsUdtIdTimestampKey)
+	}, ckbUdtIndicatorsIdKey, ckbUdtIndicatorsTypeHashTimestampKey)
 }
 
-func (c customCkbUdtIndicatorsModel) GetLatestIndicator(ctx context.Context, udtId int64) (*CkbUdtIndicators, error) {
+func (c customCkbUdtIndicatorsModel) GetLatestIndicator(ctx context.Context, typeHash string) (*CkbUdtIndicators, error) {
 	var resp CkbUdtIndicators
 
 	rowBuilder := squirrel.Select(ckbUdtIndicatorsRows).From(c.table).
-		Where(squirrel.Eq{"udt_id": udtId}).
+		Where(squirrel.Eq{"type_hash": typeHash}).
 		OrderBy("timestamp desc").Limit(1)
 	query, args, _ := rowBuilder.ToSql()
 
@@ -66,5 +67,16 @@ func (c customCkbUdtIndicatorsModel) GetLatestIndicator(ctx context.Context, udt
 		return nil, ErrNotFound
 	} else {
 		return nil, err
+	}
+}
+
+func (c customCkbUdtIndicatorsModel) IndicatorList(ctx context.Context, typeHash string) ([]*CkbUdtIndicators, error) {
+	indicatorList := make([]*CkbUdtIndicators, 0)
+	query, args, _ := squirrel.Select("*").From(c.table).Where(squirrel.Eq{"type_hash": typeHash}).OrderBy("timestamp asc").ToSql()
+
+	if err := c.QueryRowsNoCacheCtx(ctx, &indicatorList, query, args...); err != nil {
+		return nil, err
+	} else {
+		return indicatorList, nil
 	}
 }

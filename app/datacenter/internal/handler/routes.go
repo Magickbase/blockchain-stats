@@ -45,10 +45,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: ckb_stats.TransactionTrackingHandler(serverCtx),
 			},
 			{
-				// /udts/analyze
+				// /udts/:type_hash/indicators
 				Method:  http.MethodGet,
-				Path:    "/udts/analyze",
-				Handler: ckb_stats.UdtsAnalyzeHandler(serverCtx),
+				Path:    "/udts/:type_hash/indicators",
+				Handler: ckb_stats.UdtIndicatorsHandler(serverCtx),
+			},
+			{
+				// /udts/search
+				Method:  http.MethodGet,
+				Path:    "/udts/search",
+				Handler: ckb_stats.UdtsSearchHandler(serverCtx),
 			},
 		},
 		rest.WithPrefix("/api/v1"),

@@ -10,8 +10,8 @@ import (
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
-// /udts/analyze
-func UdtsAnalyzeHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+// /udts/:type_hash/indicators
+func UdtIndicatorsHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req types.CkbUdtsAnalyzeReq
 		if err := httpx.Parse(r, &req); err != nil {
@@ -20,8 +20,8 @@ func UdtsAnalyzeHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 
-		l := ckb_stats.NewUdtsAnalyzeLogic(r.Context(), svcCtx)
-		resp, err := l.UdtsAnalyze(&req)
+		l := ckb_stats.NewUdtIndicatorsLogic(r.Context(), svcCtx)
+		resp, err := l.UdtIndicators(&req)
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 		} else {

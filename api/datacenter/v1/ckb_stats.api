@@ -43,7 +43,6 @@ type (
 		Capacity string `json:"capacity"`
 	}
 
-
 	CkbTopHoldersResp {
 		Data []AddressBalance `json:"data"`
 	}
@@ -56,12 +55,35 @@ type (
 		LatestBlockTimestamp float64 `json:"latest_block_timestamp"`
 	}
 
-	CkbUdtsAnalyzeReq {
+	CkbUdtsSearchReq {
 		Q string `form:"q"`
 	}
 
-	CkbUdtsAnalyzeResp {
+	CkbUdtsSearchResp {
 		Data []CkbUdt `json:"data"`
+	}
+
+	CkbUdtsAnalyzeReq {
+		TypeHash string `path:"type_hash"`
+	}
+
+	CkbUdtIndicatorsResp {
+		Data []CkbUdtIndicators `json:"data"`
+	}
+
+	CkbUdtIndicators {
+		Timestamp int64 `json:"timestamp""`
+		TransactionsCount int64 `json:"transactions_count"`
+		TransactionsUdtAmount string `json:"transactions_udt_amount"`
+		HoldersCount int64 `json:"holders_count"`
+		HoldersPercentageDistribution CkbHoldersPercentageDistribution `json:"holders_percentage_distribution"`
+	}
+
+	CkbHoldersPercentageDistribution {
+		Top100 float64 `json:"top100"`
+		Top50  float64 `json:"top50"`
+		Top20  float64 `json:"top20"`
+		Top10  float64 `json:"top10"`
 	}
 )
 
@@ -108,9 +130,16 @@ service datacenter-api {
 	get /top_holders returns (CkbTopHoldersResp)
 
 	@doc(
-		summary: "/udts/analyze"
+		summary: "/udts/search"
 		description: "retrieving on-chain data for a specific token"
 	)
-	@handler UdtsAnalyze
-	get /udts/analyze (CkbUdtsAnalyzeReq) returns (CkbUdtsAnalyzeResp)
+	@handler UdtsSearch
+	get /udts/search (CkbUdtsSearchReq) returns (CkbUdtsSearchResp)
+
+	@doc(
+		summary: "/udts/:type_hash/indicators"
+		description: "show specific token on-chain data"
+	)
+	@handler UdtIndicators
+	get /udts/:type_hash/indicators (CkbUdtsAnalyzeReq) returns (CkbUdtIndicatorsResp)
 }
