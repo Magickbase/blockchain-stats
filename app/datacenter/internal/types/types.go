@@ -60,5 +60,5 @@ type CkbUdtsAnalyzeReq struct {
 }
 
 type CkbUdtsAnalyzeResp struct {
-	Data CkbUdt `json:"data"`
+	Data []CkbUdt `json:"data"`
 }

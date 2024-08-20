@@ -32,7 +32,7 @@ func NewUdtsAnalyzeLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UdtsA
 }
 
 func (l *UdtsAnalyzeLogic) UdtsAnalyze(req *types.CkbUdtsAnalyzeReq) (resp *types.CkbUdtsAnalyzeResp, err error) {
-	udt, err := l.getUdt(req.Q)
+	udtList, err := l.getUdts(req.Q)
 	if errors.Is(err, model.ErrNotFound) {
 		return nil, v1.ErrorUdtNotFound("search key %s not found", req.Q)
 	}
@@ -41,19 +41,24 @@ func (l *UdtsAnalyzeLogic) UdtsAnalyze(req *types.CkbUdtsAnalyzeReq) (resp *type
 		return nil, err
 	}
 
-	return &types.CkbUdtsAnalyzeResp{Data: types.CkbUdt{
-		CodeHash:                fmt.Sprintf("0x%v", hex.EncodeToString(udt.CodeHash)),
-		HashType:                udt.HashType,
-		Args:                    udt.Args,
-		FullName:                utils.ConvertNullStringToString(udt.FullName),
-		Symbol:                  utils.ConvertNullStringToString(udt.Symbol),
-		IconFile:                utils.ConvertNullStringToString(udt.IconFile),
-		TypeHash:                utils.ConvertNullStringToString(udt.TypeHash),
-		H24CkbTransactionsCount: utils.ConvertNullInt64ToInt64(udt.H24CkbTransactionsCount),
-	}}, nil
+	data := make([]types.CkbUdt, len(udtList))
+	for i, udt := range udtList {
+		data[i] = types.CkbUdt{
+			CodeHash:                fmt.Sprintf("0x%v", hex.EncodeToString(udt.CodeHash)),
+			HashType:                udt.HashType,
+			Args:                    udt.Args,
+			FullName:                utils.ConvertNullStringToString(udt.FullName),
+			Symbol:                  utils.ConvertNullStringToString(udt.Symbol),
+			IconFile:                utils.ConvertNullStringToString(udt.IconFile),
+			TypeHash:                utils.ConvertNullStringToString(udt.TypeHash),
+			H24CkbTransactionsCount: utils.ConvertNullInt64ToInt64(udt.H24CkbTransactionsCount),
+		}
+	}
+
+	return &types.CkbUdtsAnalyzeResp{Data: data}, nil
 }
 
-func (l *UdtsAnalyzeLogic) getUdt(q string) (*udt, error) {
+func (l *UdtsAnalyzeLogic) getUdts(q string) ([]udt, error) {
 	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 	query, args, _ := psql.Select("*").
 		From("udts").
@@ -64,13 +69,13 @@ func (l *UdtsAnalyzeLogic) getUdt(q string) (*udt, error) {
 			squirrel.Like{"LOWER(symbol)": strings.ToLower(fmt.Sprint("%", q, "%"))},
 			squirrel.Eq{"type_hash": q},
 		}).
-		Limit(1).
+		Limit(50).
 		ToSql()
 
-	var udt udt
-	if err := l.svcCtx.CkbExplorerSqlConn.QueryRowCtx(l.ctx, &udt, query, args...); err != nil {
+	var udts []udt
+	if err := l.svcCtx.CkbExplorerSqlConn.QueryRowsCtx(l.ctx, &udts, query, args...); err != nil {
 		return nil, err
 	}
 
-	return &udt, nil
+	return udts, nil
 }

@@ -61,7 +61,7 @@ type (
 	}
 
 	CkbUdtsAnalyzeResp {
-		Data CkbUdt `json:"data"`
+		Data []CkbUdt `json:"data"`
 	}
 )
 
