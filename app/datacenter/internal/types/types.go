@@ -51,4 +51,14 @@ type CkbUdt struct {
 	FullName                string `json:"full_name"`
 	Symbol                  string `json:"symbol"`
 	H24CkbTransactionsCount int64  `json:"h24_ckb_transactions_count"`
+	IconFile                string `json:"icon_file"`
+	TypeHash                string `json:"type_hash"`
+}
+
+type CkbUdtsAnalyzeReq struct {
+	Q string `form:"q"`
+}
+
+type CkbUdtsAnalyzeResp struct {
+	Data CkbUdt `json:"data"`
 }

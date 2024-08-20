@@ -42,6 +42,8 @@ func (l *HotContractsLogic) HotContracts() (resp *types.CkbTopUdtsResp, err erro
 			FullName:                utils.ConvertNullStringToString(udt.FullName),
 			Symbol:                  utils.ConvertNullStringToString(udt.Symbol),
 			H24CkbTransactionsCount: utils.ConvertNullInt64ToInt64(udt.H24CkbTransactionsCount),
+			IconFile:                utils.ConvertNullStringToString(udt.IconFile),
+			TypeHash:                utils.ConvertNullStringToString(udt.TypeHash),
 		}
 	}
 
@@ -72,4 +74,6 @@ type udt struct {
 	FullName                sql.NullString `db:"full_name"`
 	Symbol                  sql.NullString `db:"symbol"`
 	H24CkbTransactionsCount sql.NullInt64  `db:"h24_ckb_transactions_count"`
+	IconFile                sql.NullString `db:"icon_file"`
+	TypeHash                sql.NullString `db:"type_hash"`
 }

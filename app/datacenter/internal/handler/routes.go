@@ -44,6 +44,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Path:    "/transaction_tracking",
 				Handler: ckb_stats.TransactionTrackingHandler(serverCtx),
 			},
+			{
+				// /udts/analyze
+				Method:  http.MethodGet,
+				Path:    "/udts/analyze",
+				Handler: ckb_stats.UdtsAnalyzeHandler(serverCtx),
+			},
 		},
 		rest.WithPrefix("/api/v1"),
 		rest.WithTimeout(600000*time.Millisecond),
