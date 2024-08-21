@@ -69,19 +69,19 @@ func (c *customCkbHourlyTransactionStatsModel) GetStatsByDuration(ctx context.Co
 	}
 
 	now := time.Now().UnixNano() / int64(time.Millisecond)
-	var startTime int64
+	var endTime int64
 
 	switch duration {
 	case "day":
-		startTime = now - MillisecondsPerDay
+		endTime = now - MillisecondsPerDay
 	case "week":
-		startTime = now - 7*MillisecondsPerDay
+		endTime = now - 7*MillisecondsPerDay
 	case "month":
 		startOfMonth := time.Now().AddDate(0, -1, 0)
-		startTime = startOfMonth.UnixNano() / int64(time.Millisecond)
+		endTime = startOfMonth.UnixNano() / int64(time.Millisecond)
 	case "year":
 		startOfYear := time.Now().AddDate(-1, 0, 0)
-		startTime = startOfYear.UnixNano() / int64(time.Millisecond)
+		endTime = startOfYear.UnixNano() / int64(time.Millisecond)
 	case "all":
 		// No additional filtering required for all data
 	}
@@ -89,7 +89,7 @@ func (c *customCkbHourlyTransactionStatsModel) GetStatsByDuration(ctx context.Co
 	queryBuilder := squirrel.Select(selectExpr).From(c.table)
 
 	if duration != "all" {
-		queryBuilder = queryBuilder.Where("timestamp >= ?", startTime)
+		queryBuilder = queryBuilder.Where("timestamp <= ?", endTime)
 	}
 
 	if groupByExpr != "" {
