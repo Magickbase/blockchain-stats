@@ -72,7 +72,16 @@ func (p *CkbHourlyTransactionStatsProcessor) generateTimeRange(ctx context.Conte
 		}
 		startTimestamp = genesisTimestamp
 	} else {
-		startTimestamp = stats.Timestamp.Int64
+		now := time.Now()
+		previousHour := now.Truncate(time.Hour).Add(-time.Hour)
+		milliseconds := previousHour.UnixMilli()
+		latestTimestamp := stats.Timestamp.Int64
+
+		if milliseconds < latestTimestamp {
+			startTimestamp = milliseconds
+		} else {
+			startTimestamp = latestTimestamp
+		}
 	}
 
 	endTimestamp := getNextHourTimestamp(startTimestamp)

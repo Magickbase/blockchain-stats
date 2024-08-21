@@ -73,7 +73,7 @@ func (p *CkbUdtIndicatorsProcessor) generateExecutorTask(ctx context.Context, ud
 	typeName := jobtypes.ScheduleCkbUdtIndicators
 	payload, _ := json.Marshal(jobtypes.CkbUdtIndicatorsPayload{Id: udt.Id, TypeHash: udt.TypeHash})
 	taskId := fmt.Sprintf("%s:%s", typeName, udt.TypeHash)
-	task := asynq.NewTask(typeName, payload, asynq.MaxRetry(1), asynq.TaskID(taskId))
+	task := asynq.NewTask(typeName, payload, asynq.TaskID(taskId))
 	_, err := p.svcCtx.AsynqClient.EnqueueContext(ctx, task, asynq.Queue("ckb_stats"))
 	if err != nil && !errors.Is(err, asynq.ErrTaskIDConflict) {
 		logx.Errorf("[CkbUdtIndicatorsProcessor] task enqueue err: %v", err)
