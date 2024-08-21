@@ -15,7 +15,7 @@ Redis:
 
 AsynqScheduler:
   CronSpec:
-    CkbHourlyTransactionStats: "@every 0.5m"
+    CkbHourlyTransactionStats: "@every 1h"
     CkbDailyTransactionLeaderBoard: "0 * * * *"
     CkbTopHolders: "0 * * * *"
     CkbUdtIndicators: "0 0 * * *"
