@@ -23,8 +23,8 @@ type CkbHoldersPercentageDistribution struct {
 
 type CkbHourlyTransactionStats struct {
 	Timestamp           int64  `json:"timestamp""`
-	TransactionCount    int64  `json:"transaction_count"`
-	TransactionCapacity string `json:"transasction_capacity"`
+	TransactionCount    int64  `json:"transactions_count"`
+	TransactionCapacity string `json:"transasctions_capacity"`
 }
 
 type CkbTopHoldersResp struct {
