@@ -3,6 +3,7 @@ package svc
 import (
 	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/config"
 	"github.com/Magickbase/blockchain-stats/app/datacenter/model"
+	"github.com/btcsuite/btcd/rpcclient"
 	"github.com/hibiken/asynq"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/zeromicro/go-zero/core/stores/postgres"
@@ -12,6 +13,7 @@ import (
 
 type ServiceContext struct {
 	Config             config.Config
+	BTCClient          *rpcclient.Client
 	RedisClient        *redis.Redis
 	CkbExplorerSqlConn sqlx.SqlConn
 	AsynqClient        *asynq.Client
@@ -24,10 +26,20 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	sqlConn := sqlx.NewMysql(c.DatacenterDB.DataSource)
 	ckbExplorerSqlConn := postgres.New(c.CkbExplorerDB.DataSource)
 	redisClient := c.Redis.NewRedis()
+	btcClient, err := rpcclient.New(&rpcclient.ConnConfig{
+		Host:         c.Bitcoin.Host,
+		User:         c.Bitcoin.User,
+		Pass:         c.Bitcoin.Pass,
+		HTTPPostMode: true,
+	}, nil)
+	if err != nil {
+		panic(err)
+	}
 
 	return &ServiceContext{
 		Config:             c,
 		RedisClient:        redisClient,
+		BTCClient:          btcClient,
 		CkbExplorerSqlConn: ckbExplorerSqlConn,
 		AsynqClient:        NewAsynqClient(c),
 

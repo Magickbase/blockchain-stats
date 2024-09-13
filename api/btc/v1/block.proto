@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package v1;
+
+option go_package = "./btc;v1";
+
+import "google/api/annotations.proto";
+
+message Block {
+  int64 height = 1;
+  string hash = 2;
+  int64 reward = 3;
+  string miner = 4;
+  string version = 5;
+  string merkleRoot = 6;
+  int64 time = 7;
+  int64 mediantime = 8;
+  int64 nonce = 9;
+  string bits = 10;
+  double difficulty = 11;
+  string chainwork = 12;
+  int64 nTx = 13;
+  int64 strippedsize = 14;
+  int64 size = 15;
+  int64 weight = 16;
+}
+
+message BlockRequest {
+  oneof BlockHeightOrHash {
+    int64 blockHeight = 1;
+    string blockHash = 2;
+  }
+}
+
+message BlockResponse {
+  Block block = 1;
+}
+
+message BlocksRequest {
+  int64 fromBlockHeight = 1;
+  int64 toBlockHeight = 2;
+}
+
+message BlocksResponse {
+  repeated Block blocks = 1;
+}
+
+service BlockService {
+  rpc Block(BlockRequest) returns (BlockResponse) {
+    option (google.api.http) = {
+      post: "/btc/v1/block"
+    };
+  };
+
+  rpc Blocks(BlocksRequest) returns (BlocksResponse) {
+    option (google.api.http) = {
+      post: "/btc/v1/blocks"
+    };
+  };
+}

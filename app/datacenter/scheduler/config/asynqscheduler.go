@@ -10,5 +10,6 @@ type (
 		CkbDailyTransactionLeaderBoard string
 		CkbTopHolders                  string
 		CkbUdtIndicators               string
+		BTCSyncBlock                   string
 	}
 )

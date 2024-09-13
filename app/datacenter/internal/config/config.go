@@ -20,5 +20,11 @@ type Config struct {
 	Redis      redis.RedisConf
 	CacheRedis cache.CacheConf
 
+	Bitcoin struct {
+		Host string
+		User string
+		Pass string
+	}
+
 	SentryConf SentryConf
 }

@@ -3,7 +3,7 @@ Host: 0.0.0.0
 Port: 8888
 Timeout: 60000
 
-Mode: ${MODE}
+Mode: dev
 Log:
   ServiceName: datacenter-api
 
@@ -23,3 +23,8 @@ CacheRedis:
 
 SentryConf:
   Dsn: ${SENTRY_CONF_DSN}
+
+Bitcoin:
+  Host: ${BITCOIN_RPC_URL}
+  User: ${BITCOIN_RPC_USER}
+  Pass: ${BITCOIN_RPC_PASS}

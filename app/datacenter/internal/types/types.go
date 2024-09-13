@@ -85,3 +85,26 @@ type CkbUdtsSearchReq struct {
 type CkbUdtsSearchResp struct {
 	Data []CkbUdt `json:"data"`
 }
+
+type Script struct {
+	CodeHash string `json:"code_hash"`
+	HashType string `json:"hash_type"`
+	Args     string `json:"args"`
+}
+
+type CellOutput struct {
+	Capacity string `json:"capacity"`
+	Lock     Script `json:"lock"`
+	Type     Script `json:"type"`
+}
+
+type Outpoint struct {
+	TxHash string `json:"tx_hash"`
+	Index  string `json:"index"`
+}
+
+type CKBCell struct {
+	CellOutput CellOutput `json:"cell_output"`
+	Data       string     `json:"data"`
+	Outpoint   Outpoint   `json:"outpoint"`
+}

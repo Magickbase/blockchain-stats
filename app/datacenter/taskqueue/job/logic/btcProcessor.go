@@ -1,0 +1,72 @@
+package logic
+
+import (
+	"context"
+	"encoding/json"
+	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/redis"
+	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/svc"
+	jobsvc "github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/job/svc"
+	"github.com/btcsuite/btcd/btcjson"
+	"strconv"
+)
+
+type IBTCProcessor interface {
+	GetBTCHeightKey() string
+}
+
+type BTCProcessor struct {
+	processor IBTCProcessor
+	jobSvcCtx *jobsvc.ServiceContext
+	svcCtx    *svc.ServiceContext
+}
+
+func (b *BTCProcessor) getBTCBlockTransactionsFromRedis(
+	ctx context.Context,
+	blockNumber int64,
+) (*btcjson.GetBlockVerboseTxResult, error) {
+	var block *btcjson.GetBlockVerboseTxResult
+	blockJson, err := b.svcCtx.RedisClient.GetCtx(ctx, redis.GetBTCBlockInfoKey(blockNumber))
+	if err != nil {
+		return nil, err
+	}
+
+	if err := json.Unmarshal([]byte(blockJson), &block); err != nil {
+		return nil, err
+	}
+
+	return block, err
+}
+
+func (b *BTCProcessor) getBTCNextBlockTransactions(
+	ctx context.Context,
+) (*btcjson.GetBlockVerboseTxResult, int64, error) {
+	blockNumber, err := b.getBTCNextBlockNumber(ctx)
+	if err != nil {
+		return nil, blockNumber, err
+	}
+
+	block, err := b.getBTCBlockTransactionsFromRedis(ctx, blockNumber)
+	if err != nil {
+		return nil, blockNumber, err
+	}
+
+	if block == nil {
+		return nil, 0, nil
+	}
+
+	return block, blockNumber, nil
+}
+
+func (b *BTCProcessor) getBTCNextBlockNumber(ctx context.Context) (int64, error) {
+	blockNumber, err := b.svcCtx.RedisClient.GetCtx(ctx, b.processor.GetBTCHeightKey())
+	if err != nil {
+		return 0, err
+	}
+
+	intBlockNumber, err := strconv.Atoi(blockNumber)
+	if err != nil {
+		return 0, err
+	}
+
+	return int64(intBlockNumber), nil
+}

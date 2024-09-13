@@ -13,4 +13,5 @@ func RegisterSchedulers(ctx context.Context, schedulerSvcCtx *schedulersvc.Servi
 	scheduler.CkbDailyTransactionLeaderBoard()
 	scheduler.CkbTopHolders()
 	scheduler.CkbUdtIndicators()
+	scheduler.BTCSyncBlock()
 }

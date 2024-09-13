@@ -2,7 +2,6 @@ package routes
 
 import (
 	"context"
-
 	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/svc"
 	"github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/job/logic"
 	jobsvc "github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/job/svc"
@@ -16,6 +15,8 @@ func RegisterHandlers(ctx context.Context, svcCtx *svc.ServiceContext, jobSvcCtx
 	mux.Handle(jobtypes.ScheduleCkbDailyTransactionLeaderBoard, logic.NewCkbDailyTransactionLeaderBoardProcessor(svcCtx, jobSvcCtx))
 	mux.Handle(jobtypes.ScheduleCkbTopHolders, logic.NewCkbTopHoldersProcessor(svcCtx, jobSvcCtx))
 	mux.Handle(jobtypes.ScheduleCkbUdtIndicators, logic.NewCkbUdtIndicatorsProcessor(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncBlock, logic.NewBTCSyncBlockProcessor(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCCheckInvalidRGBAssets, logic.NewHatcheckInvalidProcessor(svcCtx, jobSvcCtx))
 
 	return mux
 }

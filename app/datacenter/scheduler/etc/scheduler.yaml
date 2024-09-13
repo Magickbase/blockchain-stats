@@ -19,3 +19,4 @@ AsynqScheduler:
     CkbDailyTransactionLeaderBoard: "0 * * * *"
     CkbTopHolders: "0 * * * *"
     CkbUdtIndicators: "0 0 * * *"
+    BTCSyncBlock: "@every 5m"

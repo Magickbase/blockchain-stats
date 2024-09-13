@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package v1;
+
+option go_package = "./btc;v1";
+
+import "google/api/annotations.proto";
+
+enum VoutStatus {
+  Consumed = 0;
+  Live = 1;
+}
+
+message Outpoint {
+  string txid = 1;
+  int64 index = 2;
+}
+
+message Vin {
+  Outpoint consumed_outpoint = 1;
+  string txid = 2;
+  Vout vout = 3;
+}
+
+message Vout {
+  Outpoint outpoint = 1;
+  VoutStatus status = 2;
+  int64 value = 3;
+  string address = 4;
+}
+
+message Transaction {
+  string txid = 1;
+  string hash = 2;
+  int64 version = 3;
+  int64 size = 4;
+  int64 vsize = 5;
+  int64 weight = 6;
+  int64 locktime = 7;
+  int64 block_height = 8;
+  int64 index = 9;
+  int64 value = 10;
+}
+
+message TransactionRequest {
+  string txid = 1;
+}
+
+message TransactionResponse {
+  Transaction transaction = 1;
+  repeated Vout vouts = 2;
+  repeated Vin vins = 3;
+}
+
+message BlockTransactionsRequest {
+  oneof BlockHeightOrHash {
+    int64 blockHeight = 1;
+    string blockHash = 2;
+  }
+}
+
+message BlockTransactionsResponse {
+  repeated TransactionResponse transactions = 1;
+}
+
+message BlockTransactionRequest {
+  oneof BlockHeightOrHash {
+    int64 blockHeight = 1;
+    string blockHash = 2;
+  }
+  int64 index = 3;
+}
+
+service TransactionService {
+  rpc Transaction(TransactionRequest) returns (TransactionResponse) {
+    option (google.api.http) = {
+      post: "/btc/v1/transaction"
+    };
+  };
+
+  rpc BlockTransactions(BlockTransactionsRequest) returns (BlockTransactionsResponse) {
+    option (google.api.http) = {
+      post: "/btc/v1/block_transaction"
+    };
+  };
+
+  rpc BlockTransaction(BlockTransactionRequest) returns (TransactionResponse) {
+    option (google.api.http) = {
+      post: "/btc/v1/block_transaction"
+    };
+  };
+};

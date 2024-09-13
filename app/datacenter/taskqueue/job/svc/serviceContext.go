@@ -7,10 +7,16 @@ import (
 
 type ServiceContext struct {
 	AsynqServer *asynq.Server
+	asynqClient *asynq.Client
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
 	return &ServiceContext{
 		AsynqServer: newAsynqServer(c),
+		asynqClient: newAsynqClient(c),
 	}
+}
+
+func (a *ServiceContext) AsynqClient() *asynq.Client {
+	return a.asynqClient
 }
