@@ -1,0 +1,106 @@
+package logic
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/svc"
+	"github.com/Magickbase/blockchain-stats/app/datacenter/model"
+	"github.com/Magickbase/blockchain-stats/app/datacenter/redis"
+	jobsvc "github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/job/svc"
+	"github.com/btcsuite/btcd/btcutil"
+	"github.com/hibiken/asynq"
+	"github.com/zeromicro/go-zero/core/logx"
+	"strconv"
+	"sync"
+	"time"
+)
+
+type BTCSyncVouts struct {
+	BTCProcessor
+}
+
+func NewBTCSyncVouts(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (processor *BTCSyncVouts) {
+	processor = &BTCSyncVouts{
+		BTCProcessor{
+			svcCtx:    svcCtx,
+			jobSvcCtx: jobCtx,
+		},
+	}
+
+	processor.processor = processor
+
+	return
+}
+
+func (b *BTCSyncVouts) ProcessTask(ctx context.Context, t *asynq.Task) error {
+	if lock, lockErr := b.lock(ctx, redis.BTCSyncVoutsHeightLock); lockErr != nil {
+		return lockErr
+	} else {
+		defer b.unlock(ctx, redis.BTCSyncVoutsHeightLock)
+		if !lock {
+			return nil
+		}
+	}
+
+	block, _, err := b.getBTCNextBlockTransactions(ctx)
+	if err != nil {
+		return err
+	} else if block == nil {
+		return nil
+	}
+
+	wg := new(sync.WaitGroup)
+	for _, tx := range block.Tx {
+		for _, vout := range tx.Vout {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+
+				voutDb, err := b.svcCtx.BtcVoutsModel.FindOneByTxidIndex(ctx, tx.Txid, int64(vout.N))
+				if !errors.Is(err, model.ErrNotFound) {
+					logx.Errorf("fail to find vout from the db txid:%s vout %d err: %+v", tx.Txid, vout.N, err)
+					return
+				}
+
+				scriptPubKey, err := json.Marshal(vout.ScriptPubKey)
+				if err != nil {
+					logx.Error(err)
+					return
+				}
+
+				if voutDb == nil {
+					if _, err := b.svcCtx.BtcVoutsModel.Insert(ctx, &model.BtcVouts{
+						Value:        int64(vout.Value * btcutil.SatoshiPerBitcoin),
+						Address:      vout.ScriptPubKey.Address,
+						ScriptPubKey: string(scriptPubKey),
+						Txid:         tx.Txid,
+						Index:        int64(vout.N),
+						CreatedAt:    time.Time{},
+						UpdatedAt:    time.Time{},
+					}); err != nil {
+						logx.Error(err)
+					}
+				} else {
+					voutDb.Value = int64(vout.Value * btcutil.SatoshiPerBitcoin)
+					voutDb.Address = vout.ScriptPubKey.Address
+					voutDb.ScriptPubKey = string(scriptPubKey)
+					if err := b.svcCtx.BtcVoutsModel.Update(ctx, voutDb); err != nil {
+						logx.Errorf("fail to update the vout to db txid %s vout %d err: %+v", tx.Txid, vout.N, err)
+					}
+				}
+			}()
+		}
+	}
+	wg.Wait()
+
+	if err := b.svcCtx.RedisClient.SetCtx(ctx, b.GetBTCHeightKey(), strconv.Itoa(int(block.Height+1))); err != nil {
+		logx.Error(err)
+	}
+
+	return nil
+}
+
+func (b *BTCSyncVouts) GetBTCHeightKey() string {
+	return redis.BTCSyncVoutsHeight
+}

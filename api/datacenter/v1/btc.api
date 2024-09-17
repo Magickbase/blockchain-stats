@@ -1,0 +1,115 @@
+syntax = "v1"
+
+type (
+	Page {
+		page     int64 `json:"page"`
+		pageSize int64 `json:"page_size"`
+		hasMore  bool  `json:"has_more"`
+		total    int64 `json:"total"`
+	}
+	Block {
+		height       int64    `json:"height"`
+		hash         string   `json:"hash"`
+		reward       int64    `json:"reward"`
+		miners       []string `json:"miners"`
+		version      string   `json:"version"`
+		merkleRoot   string   `json:"merkleRoot"`
+		time         int64    `json:"time"`
+		mediantime   int64    `json:"mediantime"`
+		nonce        int64    `json:"nonce"`
+		bits         string   `json:"bits"`
+		difficulty   float64  `json:"difficulty"`
+		chainwork    string   `json:"chainwork"`
+		nTx          int64    `json:"nTx"`
+		strippedsize int64    `json:"strippedsize"`
+		size         int64    `json:"size"`
+		weight       int64    `json:"weight"`
+	}
+	Outpoint {
+		txid  string `json:"txid"`
+		index int64  `json:"index"`
+	}
+	Vin {
+		consumed_outpoint Outpoint `json:"consumed_outpoint"`
+		txid              string   `json:"txid"`
+		vout              Vout     `json:"vout"`
+	}
+	Vout {
+		outpoint Outpoint `json:"outpoint"`
+		status   int64    `json:"status"`
+		value    int64    `json:"value"`
+		address  string   `json:"address"`
+	}
+	Transaction {
+		txid        string `json:"txid"`
+		hash        string `json:"hash"`
+		version     int64  `json:"version"`
+		size        int64  `json:"size"`
+		vsize       int64  `json:"vsize"`
+		weight      int64  `json:"weight"`
+		locktime    int64  `json:"locktime"`
+		blockHeight int64  `json:"blockHeight"`
+		index       int64  `json:"index"`
+		value       int64  `json:"value"`
+	}
+	TransactionRequest {
+		txid string `form:"txid"`
+	}
+	TransactionResponse {
+		transaction Transaction `json:"transaction"`
+		vouts       []Vout      `json:"vouts"`
+		vins        []Vin       `json:"vins"`
+	}
+	BlockTransactionsRequest {
+		blockHeight int64  `form:"block_height,optional"`
+		blockHash   string `form:"block_hash,optional"`
+		page        int64  `form:"page"`
+		pageSize    int64  `form:"page_size"`
+	}
+	BlockTransactionsResponse {
+		transactions []TransactionResponse `json:"transactions"`
+		page         Page                  `json:"page"`
+	}
+	BlockTransactionRequest {
+		blockHeight int64  `form:"block_height,optional"`
+		blockHash   string `form:"block_hash,optional"`
+		index       int64  `form:"index"`
+	}
+	BlockRequest {
+		blockHeight int64  `form:"block_height,optional"`
+		blockHash   string `form:"block_hash,optional"`
+	}
+	BlockResponse {
+		block Block `json:"block"`
+	}
+	BlocksRequest {
+		fromBlockHeight int64 `form:"from_block_height"`
+		toBlockHeight   int64 `form:"to_block_height"`
+	}
+	BlocksResponse {
+		blocks []Block `json:"blocks"`
+	}
+)
+
+@server (
+	prefix:  /btc/api/v1
+	group:   btc
+	timeout: 300s
+)
+service btc {
+	@handler Block
+	get /block (BlockRequest) returns (BlockResponse)
+
+	@handler Blocks
+	get /blocks (BlocksRequest) returns (BlocksResponse)
+
+	@handler Transaction
+	get /transaction (TransactionRequest) returns (TransactionResponse)
+
+	@handler Transactions
+	get /block_transactions (BlockTransactionsRequest) returns (BlockTransactionsResponse)
+
+	@handler BlockTransaction
+	get /block_transaction (BlockTransactionRequest) returns (TransactionResponse)
+}
+

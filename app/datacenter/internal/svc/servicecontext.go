@@ -17,6 +17,11 @@ type ServiceContext struct {
 	RedisClient        *redis.Redis
 	CkbExplorerSqlConn sqlx.SqlConn
 	AsynqClient        *asynq.Client
+	model.BtcBlocksModel
+	model.BtcMinersModel
+	model.BtcTransactionsModel
+	model.BtcVinsModel
+	model.BtcVoutsModel
 
 	CkbHourlyTransactionStatsModel model.CkbHourlyTransactionStatsModel
 	CkbUdtIndicatorsModel          model.CkbUdtIndicatorsModel
@@ -45,5 +50,10 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 		CkbHourlyTransactionStatsModel: model.NewCkbHourlyTransactionStatsModel(sqlConn, c.CacheRedis),
 		CkbUdtIndicatorsModel:          model.NewCkbUdtIndicatorsModel(sqlConn, c.CacheRedis),
+		BtcBlocksModel:                 model.NewBtcBlocksModel(sqlConn, c.CacheRedis),
+		BtcMinersModel:                 model.NewBtcMinersModel(sqlConn, c.CacheRedis),
+		BtcTransactionsModel:           model.NewBtcTransactionsModel(sqlConn, c.CacheRedis),
+		BtcVoutsModel:                  model.NewBtcVoutsModel(sqlConn, c.CacheRedis),
+		BtcVinsModel:                   model.NewBtcVinsModel(sqlConn, c.CacheRedis),
 	}
 }

@@ -16,7 +16,10 @@ func RegisterHandlers(ctx context.Context, svcCtx *svc.ServiceContext, jobSvcCtx
 	mux.Handle(jobtypes.ScheduleCkbTopHolders, logic.NewCkbTopHoldersProcessor(svcCtx, jobSvcCtx))
 	mux.Handle(jobtypes.ScheduleCkbUdtIndicators, logic.NewCkbUdtIndicatorsProcessor(svcCtx, jobSvcCtx))
 	mux.Handle(jobtypes.ScheduleBTCSyncBlock, logic.NewBTCSyncBlockProcessor(svcCtx, jobSvcCtx))
-	mux.Handle(jobtypes.ScheduleBTCCheckInvalidRGBAssets, logic.NewHatcheckInvalidProcessor(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncBlockInfo, logic.NewBTCSyncBlockInfo(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncTransactions, logic.NewBtcSyncTransactions(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncVins, logic.NewBTCSyncVins(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncVouts, logic.NewBTCSyncVouts(svcCtx, jobSvcCtx))
 
 	return mux
 }

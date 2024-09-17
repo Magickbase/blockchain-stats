@@ -1,0 +1,100 @@
+package model
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"github.com/Magickbase/blockchain-stats/app/datacenter/redis"
+	"github.com/Masterminds/squirrel"
+	"github.com/zeromicro/go-zero/core/stores/cache"
+	"github.com/zeromicro/go-zero/core/stores/sqlx"
+	"time"
+)
+
+var (
+	_ BtcBlocksModel = (*customBtcBlocksModel)(nil)
+
+	cacheBtcBlockHashPrefix       = "cache:btcBlocks:hash:%s"
+	cacheBtcBlockHeightHashPrefix = "cache:btcBlocks:height:hash:%s"
+)
+
+type (
+	// BtcBlocksModel is an interface to be customized, add more methods here,
+	// and implement the added methods in customBtcBlocksModel.
+	BtcBlocksModel interface {
+		btcBlocksModel
+		FindOneByHash(ctx context.Context, hash string) (*BtcBlocks, error)
+		GetBlockHeightByHash(ctx context.Context, hash string) (height int64, err error)
+	}
+
+	customBtcBlocksModel struct {
+		*defaultBtcBlocksModel
+	}
+)
+
+// NewBtcBlocksModel returns a model for the database table.
+func NewBtcBlocksModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option) BtcBlocksModel {
+	return &customBtcBlocksModel{
+		defaultBtcBlocksModel: newBtcBlocksModel(conn, c, opts...),
+	}
+}
+
+func (c *customBtcBlocksModel) GetBlockHeightByHashFromCache(
+	ctx context.Context,
+	hash string,
+) (height int64, err error) {
+	err = c.GetCacheCtx(ctx, fmt.Sprintf(cacheBtcBlockHeightHashPrefix, hash), &height)
+
+	return
+}
+
+func (c *customBtcBlocksModel) GetBlockHeightByHash(ctx context.Context, hash string) (height int64, err error) {
+	if height, err = c.GetBlockHeightByHashFromCache(ctx, hash); err != nil {
+		return
+	}
+
+	block, err := c.FindOneByHash(ctx, hash)
+	if err != nil {
+		return
+	}
+
+	if block == nil {
+		return -1, nil
+	}
+
+	_ = c.SetCacheWithExpireCtx(ctx, fmt.Sprintf(cacheBtcBlockHeightHashPrefix, hash), height, 86400)
+
+	return block.Height, nil
+}
+
+func (c *customBtcBlocksModel) FindOneByHash(ctx context.Context, hash string) (block *BtcBlocks, err error) {
+	var height int64
+	if height, err = c.GetBlockHeightByHashFromCache(ctx, hash); err != nil {
+		if block, err = c.FindOne(ctx, height); err != nil {
+			return
+		}
+
+		return
+	}
+
+	if err = squirrel.Select(btcBlocksRows).From(c.tableName()).Where(squirrel.Eq{"hash": hash}).ScanContext(ctx, &block); err != nil {
+		return
+	}
+
+	data, _ := json.Marshal(block)
+	err = c.CachedConn.SetCacheWithExpireCtx(
+		ctx,
+		fmt.Sprintf(cacheBtcBlockHashPrefix, hash),
+		string(data),
+		86400,
+	)
+
+	err = c.CachedConn.SetCacheWithExpireCtx(
+		ctx,
+		redis.GetCacheBTCBlockHeightHashPrefix(hash),
+		block.Height,
+		86400*time.Second,
+	)
+
+	return
+}

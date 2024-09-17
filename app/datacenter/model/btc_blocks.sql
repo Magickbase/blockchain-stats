@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS  `btc_blocks`(
+    `height` int not null,
+    `hash` varchar(255) not null,
+    `rewards` bigint not null,
+    `version` int not null,
+    `merkle_root` varchar(255) not null,
+    `time` int not null,
+    `mediantime` int not null,
+    `nonce` bigint not null,
+    `bits` varchar(255) not null,
+    `difficulty` decimal not null,
+    `chainwork` varchar(255) not null,
+    `n_tx` int not null,
+    `strippedsize` int not null,
+    `size` int not null,
+    `weight` int not null,
+    `created_at` timestamp not null default current_timestamp,
+    `updated_at` timestamp not null default current_timestamp on update current_timestamp,
+    key `idx_hash` (`hash`),
+    primary key(height)
+);

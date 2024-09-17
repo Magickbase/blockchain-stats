@@ -12,6 +12,7 @@ func newAsynqServer(c config.Config) *asynq.Server {
 	}, asynq.Config{
 		Concurrency: 20,
 		Queues: map[string]int{
+			"sync_btc":  4,
 			"ckb_stats": 4,
 			"default":   3,
 			"low":       1,

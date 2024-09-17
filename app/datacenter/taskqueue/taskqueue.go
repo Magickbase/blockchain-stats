@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"flag"
+	"github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/routes"
 	"os"
 	"time"
 
@@ -10,7 +11,6 @@ import (
 	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/svc"
 	tc "github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/config"
 	jobsvc "github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/job/svc"
-	"github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/routes"
 	"github.com/getsentry/sentry-go"
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/core/logx"

@@ -5,6 +5,7 @@ import (
 	v1 "github.com/Magickbase/blockchain-stats/api/datacenter/v1"
 	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/config"
 	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/handler"
+	btcHandler "github.com/Magickbase/blockchain-stats/app/datacenter/internal/handler/btc"
 	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/svc"
 	"github.com/Magickbase/blockchain-stats/common/utils"
 	"github.com/getsentry/sentry-go"
@@ -33,6 +34,7 @@ func main() {
 
 	ctx := svc.NewServiceContext(c)
 	handler.RegisterHandlers(server, ctx)
+	btcHandler.RegisterHandlers(server, ctx)
 
 	// handle api errors
 	httpx.SetErrorHandler(func(err error) (int, interface{}) {

@@ -2,7 +2,7 @@ package logic
 
 import (
 	"context"
-	"github.com/Magickbase/blockchain-stats/app/datacenter/internal/redis"
+	"github.com/Magickbase/blockchain-stats/app/btc/internal/redis"
 	"github.com/btcsuite/btcd/btcjson"
 	"io"
 	"net/http"
