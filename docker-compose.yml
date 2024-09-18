@@ -11,6 +11,7 @@ services:
       - REDIS_PASS=${REDIS_PASS}
       - CACHE_REDIS_HOST=${CACHE_REDIS_HOST}
       - CACHE_REDIS_PASS=${CACHE_REDIS_PASS}
+      - DATACENTER_DB_DSN=${DATACENTER_DB_DSN}
     working_dir: /app
     ports:
       - "2888:8888"
