@@ -1,0 +1,21 @@
+CREATE TABLE `btc_blocks` (
+    `height` int NOT NULL,
+    `hash` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+    `rewards` bigint NOT NULL,
+    `version` int NOT NULL,
+    `merkle_root` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+    `time` int NOT NULL,
+    `mediantime` int NOT NULL,
+    `nonce` bigint NOT NULL,
+    `bits` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+    `difficulty` decimal(10,0) NOT NULL,
+    `chainwork` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+    `n_tx` int NOT NULL,
+    `strippedsize` int NOT NULL,
+    `size` int NOT NULL,
+    `weight` int NOT NULL,
+    `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`height`),
+    KEY `idx_hash` (`hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
