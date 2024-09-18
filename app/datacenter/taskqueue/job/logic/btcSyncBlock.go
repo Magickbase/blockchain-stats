@@ -9,7 +9,6 @@ import (
 	"github.com/hibiken/asynq"
 	"github.com/zeromicro/go-zero/core/logx"
 	"strconv"
-	"time"
 )
 
 var tasks = []string{}
@@ -65,7 +64,7 @@ func (b *BTCSyncBlockProcessor) ProcessTask(ctx context.Context, t *asynq.Task) 
 		return err
 	}
 
-	if err := b.svcCtx.RedisClient.SetexCtx(ctx, redis.GetBTCBlockInfoKey(int64(height)), string(jsonByte), int(time.Second*300)); err != nil {
+	if err := b.svcCtx.RedisClient.SetexCtx(ctx, redis.GetBTCBlockInfoKey(int64(height)), string(jsonByte), 300); err != nil {
 		logx.Error(err)
 		return err
 	}
