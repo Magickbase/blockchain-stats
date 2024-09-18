@@ -52,6 +52,10 @@ services:
       - REDIS_PASS=${REDIS_PASS}
       - CACHE_REDIS_HOST=${CACHE_REDIS_HOST}
       - CACHE_REDIS_PASS=${CACHE_REDIS_PASS}
+      - BITCOIN_RPC_URL=${BITCOIN_RPC_URL}
+      - BITCOIN_RPC_USER=${BITCOIN_RPC_USER}
+      - BITCOIN_RPC_PASS=${BITCOIN_RPC_PASS}
+      - BITCOIN_RPC_TIMEOUT=${BITCOIN_RPC_TIMEOUT}
     restart: always
     networks:
       - datacenter_net
