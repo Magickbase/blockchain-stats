@@ -33,7 +33,12 @@ func (l *TransactionsLogic) BlockTransactions(
 		}
 	}
 
-	transactions, err := l.svcCtx.BtcTransactionsModel.FindTransactionsPagedByHeight(l.ctx, height, 1, 1)
+	transactions, err := l.svcCtx.BtcTransactionsModel.FindTransactionsPagedByHeight(
+		l.ctx,
+		height,
+		uint64(req.Page),
+		uint64(req.PageSize),
+	)
 	if err != nil {
 		return
 	}
@@ -93,13 +98,10 @@ func (l *TransactionsLogic) BlockTransactions(
 }
 
 func (l *TransactionsLogic) getVouts(ctx context.Context, txid string) (resp []btc.Vout, err error) {
-	defer func() {
-		if err != nil {
-			logx.Error(err)
-		}
-	}()
-
 	vouts, err := l.svcCtx.BtcVoutsModel.FindVoutsByTxid(ctx, txid)
+	if err != nil {
+		logx.Error(err)
+	}
 
 	resp = make([]btc.Vout, len(vouts))
 	for i, vout := range vouts {

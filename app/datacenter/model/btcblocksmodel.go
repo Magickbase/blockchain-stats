@@ -8,7 +8,6 @@ import (
 	"github.com/Masterminds/squirrel"
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
-	"time"
 )
 
 var (
@@ -93,7 +92,7 @@ func (c *customBtcBlocksModel) FindOneByHash(ctx context.Context, hash string) (
 		ctx,
 		redis.GetCacheBTCBlockHeightHashPrefix(hash),
 		block.Height,
-		86400*time.Second,
+		86400,
 	)
 
 	return
