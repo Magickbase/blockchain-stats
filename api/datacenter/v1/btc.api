@@ -111,5 +111,8 @@ service btc {
 
 	@handler BlockTransaction
 	get /block_transaction (BlockTransactionRequest) returns (TransactionResponse)
+
+	@handler BestBlock
+	get /best_block returns (BlockResponse)
 }
 

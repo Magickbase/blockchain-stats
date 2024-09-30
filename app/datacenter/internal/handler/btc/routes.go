@@ -18,6 +18,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		[]rest.Route{
 			{
 				Method:  http.MethodGet,
+				Path:    "/best_block",
+				Handler: btc.BestBlockHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
 				Path:    "/block",
 				Handler: btc.BlockHandler(serverCtx),
 			},

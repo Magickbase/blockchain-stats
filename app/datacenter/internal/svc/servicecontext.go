@@ -32,6 +32,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	ckbExplorerSqlConn := postgres.New(c.CkbExplorerDB.DataSource)
 	redisClient := c.Redis.NewRedis()
 	btcClient, err := rpcclient.New(&rpcclient.ConnConfig{
+		Proxy:        "socks5://127.0.0.1:7890",
 		Host:         c.Bitcoin.Host,
 		User:         c.Bitcoin.User,
 		Pass:         c.Bitcoin.Pass,
