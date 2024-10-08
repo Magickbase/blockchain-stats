@@ -48,7 +48,7 @@ func (c *customBtcBlocksModel) GetBlockHeightByHashFromCache(
 }
 
 func (c *customBtcBlocksModel) GetBlockHeightByHash(ctx context.Context, hash string) (height int64, err error) {
-	if height, err = c.GetBlockHeightByHashFromCache(ctx, hash); err != nil {
+	if height, err = c.GetBlockHeightByHashFromCache(ctx, hash); err == nil {
 		return
 	}
 
@@ -68,7 +68,7 @@ func (c *customBtcBlocksModel) GetBlockHeightByHash(ctx context.Context, hash st
 
 func (c *customBtcBlocksModel) FindOneByHash(ctx context.Context, hash string) (block *BtcBlocks, err error) {
 	var height int64
-	if height, err = c.GetBlockHeightByHashFromCache(ctx, hash); err != nil {
+	if height, err = c.GetBlockHeightByHashFromCache(ctx, hash); err == nil {
 		if block, err = c.FindOne(ctx, height); err != nil {
 			return
 		}
@@ -76,7 +76,13 @@ func (c *customBtcBlocksModel) FindOneByHash(ctx context.Context, hash string) (
 		return
 	}
 
-	if err = squirrel.Select(btcBlocksRows).From(c.tableName()).Where(squirrel.Eq{"hash": hash}).ScanContext(ctx, &block); err != nil {
+	sql, args, err := squirrel.Select(btcBlocksRows).From(c.tableName()).Where(squirrel.Eq{"hash": hash}).ToSql()
+	if err != nil {
+		return
+	}
+
+	block = new(BtcBlocks)
+	if err = c.QueryRowNoCacheCtx(ctx, block, sql, args...); err != nil {
 		return
 	}
 
