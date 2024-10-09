@@ -7,6 +7,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
+	"time"
 )
 
 var (
@@ -55,7 +56,7 @@ func (b *customBtcVinsModel) FindVinsByTxid(ctx context.Context, txid string) (v
 
 	b.QueryRowsNoCacheCtx(ctx, &vins, sql, args...)
 
-	_ = b.SetCacheWithExpireCtx(ctx, key, vins, 86400)
+	_ = b.SetCacheWithExpireCtx(ctx, key, vins, 3600*time.Second)
 
 	return
 }

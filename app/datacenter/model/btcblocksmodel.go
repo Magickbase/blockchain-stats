@@ -8,6 +8,7 @@ import (
 	"github.com/Masterminds/squirrel"
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
+	"time"
 )
 
 var (
@@ -61,7 +62,7 @@ func (c *customBtcBlocksModel) GetBlockHeightByHash(ctx context.Context, hash st
 		return -1, nil
 	}
 
-	_ = c.SetCacheWithExpireCtx(ctx, fmt.Sprintf(cacheBtcBlockHeightHashPrefix, hash), height, 86400)
+	_ = c.SetCacheWithExpireCtx(ctx, fmt.Sprintf(cacheBtcBlockHeightHashPrefix, hash), block.Height, 3600*time.Second)
 
 	return block.Height, nil
 }
@@ -91,14 +92,14 @@ func (c *customBtcBlocksModel) FindOneByHash(ctx context.Context, hash string) (
 		ctx,
 		fmt.Sprintf(cacheBtcBlockHashPrefix, hash),
 		string(data),
-		86400,
+		3600*time.Second,
 	)
 
 	err = c.CachedConn.SetCacheWithExpireCtx(
 		ctx,
 		redis.GetCacheBTCBlockHeightHashPrefix(hash),
 		block.Height,
-		86400,
+		3600*time.Second,
 	)
 
 	return

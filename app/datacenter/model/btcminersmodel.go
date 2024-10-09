@@ -7,6 +7,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
+	"time"
 )
 
 var (
@@ -53,7 +54,7 @@ func (c *customBtcMinersModel) FindByBlockHeight(ctx context.Context, blockHeigh
 		return nil, err
 	}
 
-	err = c.SetCacheWithExpireCtx(ctx, fmt.Sprintf(cacheBtcBlockMinersPrefix, blockHeight), miners, 86400)
+	err = c.SetCacheWithExpireCtx(ctx, fmt.Sprintf(cacheBtcBlockMinersPrefix, blockHeight), miners, 3600*time.Second)
 
 	return
 }

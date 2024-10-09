@@ -7,6 +7,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
+	"time"
 )
 
 var (
@@ -58,7 +59,7 @@ func (c *customBtcVoutsModel) FindVoutsByTxid(ctx context.Context, txid string) 
 		return nil, err
 	}
 
-	_ = c.SetCacheWithExpireCtx(ctx, key, vouts, 86400)
+	_ = c.SetCacheWithExpireCtx(ctx, key, vouts, 3600*time.Second)
 
 	return
 }
@@ -85,7 +86,7 @@ func (b *customBtcVoutsModel) FindVinsByTxid(ctx context.Context, txid string) (
 		return nil, err
 	}
 
-	_ = b.SetCacheWithExpireCtx(ctx, key, vins, 86400)
+	_ = b.SetCacheWithExpireCtx(ctx, key, vins, 86400*time.Second)
 
 	return
 }
