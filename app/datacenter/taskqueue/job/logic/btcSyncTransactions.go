@@ -18,37 +18,7 @@ type BtcSyncTransactions struct {
 	BTCProcessor
 }
 
-func NewBtcSyncTransactions(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (processor *BtcSyncTransactions) {
-	processor = &BtcSyncTransactions{
-		BTCProcessor{
-			svcCtx:    svcCtx,
-			jobSvcCtx: jobCtx,
-		},
-	}
-
-	processor.processor = processor
-
-	return
-}
-
-func (b *BtcSyncTransactions) ProcessTask(ctx context.Context, t *asynq.Task) (err error) {
-	if lock, lockErr := b.lock(ctx, redis.BTCSyncTransactionsLock); lockErr != nil {
-		return lockErr
-	} else {
-		defer b.unlock(ctx, redis.BTCSyncTransactionsLock)
-		if !lock {
-			return nil
-		}
-	}
-
-	block, _, err := b.getBTCNextBlockTransactions(ctx)
-	if err != nil {
-		logx.Error(err)
-		return err
-	} else if block == nil {
-		return nil
-	}
-
+func (b *BtcSyncTransactions) saveTransaction(ctx context.Context, block *btcjson.GetBlockVerboseTxResult) {
 	totalAmounts := b.calculateTotalBTC(block.Tx)
 	for i, tx := range block.Tx {
 		if _, err := b.svcCtx.BtcTransactionsModel.Insert(ctx, &model.BtcTransactions{
@@ -68,13 +38,6 @@ func (b *BtcSyncTransactions) ProcessTask(ctx context.Context, t *asynq.Task) (e
 			logx.Error(err)
 		}
 	}
-
-	if err := b.svcCtx.RedisClient.SetCtx(ctx, b.GetBTCHeightKey(), strconv.Itoa(int(block.Height+1))); err != nil {
-		logx.Error(err)
-		return nil
-	}
-
-	return nil
 }
 
 func (b *BtcSyncTransactions) calculateTotalBTC(txs []btcjson.TxRawResult) map[string]int64 {
@@ -91,6 +54,96 @@ func (b *BtcSyncTransactions) calculateTotalBTC(txs []btcjson.TxRawResult) map[s
 	return amounts
 }
 
-func (b *BtcSyncTransactions) GetBTCHeightKey() string {
+func NewBtcSyncTransactionCurrent(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (processor *BtcSyncTransactionCurrent) {
+	processor = &BtcSyncTransactionCurrent{
+		BtcSyncTransactions{
+			BTCProcessor{
+				svcCtx:    svcCtx,
+				jobSvcCtx: jobCtx,
+			},
+		},
+	}
+
+	processor.processor = processor
+
+	return
+}
+
+type BtcSyncTransactionCurrent struct {
+	BtcSyncTransactions
+}
+
+func (b *BtcSyncTransactionCurrent) ProcessTask(ctx context.Context, t *asynq.Task) (err error) {
+	if lock, lockErr := b.lock(ctx, redis.BTCSyncTransactionsLock); lockErr != nil {
+		return lockErr
+	} else {
+		defer b.unlock(ctx, redis.BTCSyncTransactionsLock)
+		if !lock {
+			return nil
+		}
+	}
+
+	block, _, err := b.getBTCNextBlockTransactions(ctx)
+	if err != nil {
+		logx.Error(err)
+		return err
+	} else if block == nil {
+		return nil
+	}
+
+	b.saveTransaction(ctx, block)
+
+	if err := b.svcCtx.RedisClient.SetCtx(ctx, b.GetBTCHeightKey(), strconv.Itoa(int(block.Height+1))); err != nil {
+		logx.Error(err)
+		return nil
+	}
+
+	return nil
+}
+
+func (b *BtcSyncTransactionCurrent) GetBTCHeightKey() string {
 	return redis.BTCSyncTransactionsHeight
+}
+
+type BTCSyncTransactionPrevious struct {
+	BtcSyncTransactions
+}
+
+func NewBTCSyncTransactionPrevious(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (processor *BTCSyncTransactionPrevious) {
+	processor = &BTCSyncTransactionPrevious{
+		BtcSyncTransactions{
+			BTCProcessor{
+				svcCtx:    svcCtx,
+				jobSvcCtx: jobCtx,
+			},
+		},
+	}
+
+	processor.lostProcessor = processor
+
+	return
+}
+
+func (b *BTCSyncTransactionPrevious) ProcessTask(ctx context.Context, t *asynq.Task) (err error) {
+	return b.processLostBlockSync(ctx)
+}
+
+func (b *BTCSyncTransactionPrevious) GetAllHeights(ctx context.Context) ([]int64, int64, error) {
+	highest, err := b.svcCtx.BtcTransactionsModel.GetHighestHeight(ctx)
+	if err != nil {
+		logx.Error(err)
+		return nil, highest, err
+	}
+
+	step := 10000
+	heights := make([]int64, 0)
+	for i := int64(0); i < highest; i += int64(step) {
+		partialHeight, _ := b.svcCtx.BtcTransactionsModel.GetPartialHeight(ctx, i, i+int64(step))
+		heights = append(heights, partialHeight...)
+	}
+
+	return nil, highest, nil
+}
+func (b *BTCSyncTransactionPrevious) SaveLostBTCBlocks(ctx context.Context, block *btcjson.GetBlockVerboseTxResult) {
+	b.saveTransaction(ctx, block)
 }

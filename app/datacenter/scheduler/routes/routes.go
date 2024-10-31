@@ -18,4 +18,7 @@ func RegisterSchedulers(ctx context.Context, schedulerSvcCtx *schedulersvc.Servi
 	scheduler.BTCSyncVins()
 	scheduler.BTCSyncVouts()
 	scheduler.BTCSyncBlockInfo()
+	scheduler.BTCSyncBlockInfoLost()
+	scheduler.BTCSyncTransactionsLost()
+	scheduler.BTCSyncVoutsLost()
 }

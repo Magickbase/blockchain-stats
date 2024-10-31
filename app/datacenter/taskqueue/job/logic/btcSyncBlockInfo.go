@@ -14,15 +14,63 @@ import (
 	"time"
 )
 
-type BTCSyncBlockInfo struct {
-	BTCProcessor
+type BTCSyncBlockInfoPrevious struct {
+	BTCSyncBlockInfo
 }
 
-func NewBTCSyncBlockInfo(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (processor *BTCSyncBlockInfo) {
-	processor = &BTCSyncBlockInfo{
-		BTCProcessor{
-			svcCtx:    svcCtx,
-			jobSvcCtx: jobCtx,
+func NewBTCSyncBlockInfoPrevious(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (processor *BTCSyncBlockInfoPrevious) {
+	processor = &BTCSyncBlockInfoPrevious{
+		BTCSyncBlockInfo{
+			BTCProcessor{
+				svcCtx:    svcCtx,
+				jobSvcCtx: jobCtx,
+			},
+		},
+	}
+
+	processor.lostProcessor = processor
+
+	return
+}
+
+func (b *BTCSyncBlockInfoPrevious) ProcessTask(ctx context.Context, t *asynq.Task) error {
+	return b.processLostBlockSync(ctx)
+}
+
+func (b *BTCSyncBlockInfoPrevious) SaveLostBTCBlocks(ctx context.Context, block *btcjson.GetBlockVerboseTxResult) {
+	if err := b.save(ctx, block); err != nil {
+		logx.Error(err)
+	}
+}
+
+func (b *BTCSyncBlockInfoPrevious) GetAllHeights(ctx context.Context) ([]int64, int64, error) {
+	height, err := b.svcCtx.BtcBlocksModel.GetHighestHeight(ctx)
+	if err != nil {
+		logx.Error(err)
+		return nil, height, err
+	}
+
+	step := 10000
+	heights := make([]int64, 0)
+	for i := int64(0); i < height; i += int64(step) {
+		partialHeight, _ := b.svcCtx.BtcBlocksModel.GetPartialHeight(ctx, i, i+int64(step))
+		heights = append(heights, partialHeight...)
+	}
+
+	return heights, height, err
+}
+
+type BTCSyncBlockInfoCurrent struct {
+	BTCSyncBlockInfo
+}
+
+func NewBTCSyncBlockInfoCurrent(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (processor *BTCSyncBlockInfoCurrent) {
+	processor = &BTCSyncBlockInfoCurrent{
+		BTCSyncBlockInfo{
+			BTCProcessor{
+				svcCtx:    svcCtx,
+				jobSvcCtx: jobCtx,
+			},
 		},
 	}
 
@@ -31,7 +79,11 @@ func NewBTCSyncBlockInfo(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceConte
 	return
 }
 
-func (b *BTCSyncBlockInfo) ProcessTask(ctx context.Context, t *asynq.Task) error {
+func (b *BTCSyncBlockInfoCurrent) GetBTCHeightKey() string {
+	return redis.BTCSyncBlockInfoHeight
+}
+
+func (b *BTCSyncBlockInfoCurrent) ProcessTask(ctx context.Context, t *asynq.Task) error {
 	if lock, lockErr := b.lock(ctx, redis.BTCSyncBlockInfoLock); lockErr != nil {
 		return lockErr
 	} else {
@@ -57,7 +109,19 @@ func (b *BTCSyncBlockInfo) ProcessTask(ctx context.Context, t *asynq.Task) error
 		return err
 	}
 
-	miners, rewards := b.filterMiners(block.Tx[0].Vout, blockNumber)
+	if err := b.save(ctx, block); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+type BTCSyncBlockInfo struct {
+	BTCProcessor
+}
+
+func (b *BTCSyncBlockInfo) save(ctx context.Context, block *btcjson.GetBlockVerboseTxResult) error {
+	miners, rewards := b.filterMiners(block.Tx[0].Vout, block.Height)
 	for _, miner := range miners {
 		if _, err := b.svcCtx.BtcMinersModel.Insert(ctx, &miner); err != nil {
 			logx.Error(err)
@@ -65,7 +129,7 @@ func (b *BTCSyncBlockInfo) ProcessTask(ctx context.Context, t *asynq.Task) error
 	}
 
 	if _, err := b.svcCtx.BtcBlocksModel.Insert(ctx, &model.BtcBlocks{
-		Height:       blockNumber,
+		Height:       block.Height,
 		Hash:         block.Hash,
 		Rewards:      rewards,
 		Version:      int64(block.Version),
@@ -114,8 +178,4 @@ func (b *BTCSyncBlockInfo) filterMiners(vouts []btcjson.Vout, blockHeight int64)
 	}
 
 	return
-}
-
-func (b *BTCSyncBlockInfo) GetBTCHeightKey() string {
-	return redis.BTCSyncBlockInfoHeight
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/Magickbase/blockchain-stats/app/datacenter/model"
 	"github.com/Magickbase/blockchain-stats/app/datacenter/redis"
 	jobsvc "github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/job/svc"
+	"github.com/btcsuite/btcd/btcjson"
 	"github.com/btcsuite/btcd/btcutil"
 	"github.com/hibiken/asynq"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -16,15 +17,60 @@ import (
 	"time"
 )
 
-type BTCSyncVouts struct {
-	BTCProcessor
+type BTCSyncVoutsPrevious struct {
+	BTCSyncVins
 }
 
-func NewBTCSyncVouts(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (processor *BTCSyncVouts) {
-	processor = &BTCSyncVouts{
-		BTCProcessor{
-			svcCtx:    svcCtx,
-			jobSvcCtx: jobCtx,
+func NewBTCSyncVoutsPrevious(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (processor *BTCSyncVoutsPrevious) {
+	processor = &BTCSyncVoutsPrevious{
+		BTCSyncVins{
+			BTCProcessor{
+				svcCtx:    svcCtx,
+				jobSvcCtx: jobCtx,
+			},
+		},
+	}
+
+	processor.lostProcessor = processor
+
+	return
+}
+
+func (b *BTCSyncVoutsPrevious) ProcessTask(ctx context.Context, t *asynq.Task) error {
+	return b.processLostBlockSync(ctx)
+}
+
+func (b *BTCSyncVoutsPrevious) GetAllHeights(ctx context.Context) ([]int64, int64, error) {
+	highest, err := b.svcCtx.BtcTransactionsModel.GetHighestHeight(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	step := 10000
+	heights := make([]int64, 0)
+	for i := int64(0); i < highest; i += int64(step) {
+		partialHeight, _ := b.svcCtx.BtcVoutsModel.GetPartialHeight(ctx, i, i+int64(step))
+		heights = append(heights, partialHeight...)
+	}
+
+	return nil, 0, nil
+}
+
+func (b *BTCSyncVoutsPrevious) SaveLostBTCBlocks(ctx context.Context, block *btcjson.GetBlockVerboseTxResult) {
+	b.save(ctx, block)
+}
+
+type BTCSyncVoutsCurrent struct {
+	BTCSyncVouts
+}
+
+func NewBTCSyncVoutsCurrent(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (processor *BTCSyncVoutsCurrent) {
+	processor = &BTCSyncVoutsCurrent{
+		BTCSyncVouts{
+			BTCProcessor{
+				svcCtx:    svcCtx,
+				jobSvcCtx: jobCtx,
+			},
 		},
 	}
 
@@ -33,7 +79,7 @@ func NewBTCSyncVouts(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) 
 	return
 }
 
-func (b *BTCSyncVouts) ProcessTask(ctx context.Context, t *asynq.Task) error {
+func (b *BTCSyncVoutsCurrent) ProcessTask(ctx context.Context, t *asynq.Task) error {
 	if lock, lockErr := b.lock(ctx, redis.BTCSyncVoutsHeightLock); lockErr != nil {
 		return lockErr
 	} else {
@@ -50,6 +96,20 @@ func (b *BTCSyncVouts) ProcessTask(ctx context.Context, t *asynq.Task) error {
 		return nil
 	}
 
+	b.save(ctx, block)
+
+	if err := b.svcCtx.RedisClient.SetCtx(ctx, b.GetBTCHeightKey(), strconv.Itoa(int(block.Height+1))); err != nil {
+		logx.Error(err)
+	}
+
+	return nil
+}
+
+type BTCSyncVouts struct {
+	BTCProcessor
+}
+
+func (b *BTCSyncVouts) save(ctx context.Context, block *btcjson.GetBlockVerboseTxResult) {
 	wg := new(sync.WaitGroup)
 	for _, tx := range block.Tx {
 		for _, vout := range tx.Vout {
@@ -93,12 +153,6 @@ func (b *BTCSyncVouts) ProcessTask(ctx context.Context, t *asynq.Task) error {
 		}
 	}
 	wg.Wait()
-
-	if err := b.svcCtx.RedisClient.SetCtx(ctx, b.GetBTCHeightKey(), strconv.Itoa(int(block.Height+1))); err != nil {
-		logx.Error(err)
-	}
-
-	return nil
 }
 
 func (b *BTCSyncVouts) GetBTCHeightKey() string {

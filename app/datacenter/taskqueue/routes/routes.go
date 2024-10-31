@@ -15,11 +15,14 @@ func RegisterHandlers(ctx context.Context, svcCtx *svc.ServiceContext, jobSvcCtx
 	mux.Handle(jobtypes.ScheduleCkbDailyTransactionLeaderBoard, logic.NewCkbDailyTransactionLeaderBoardProcessor(svcCtx, jobSvcCtx))
 	mux.Handle(jobtypes.ScheduleCkbTopHolders, logic.NewCkbTopHoldersProcessor(svcCtx, jobSvcCtx))
 	mux.Handle(jobtypes.ScheduleCkbUdtIndicators, logic.NewCkbUdtIndicatorsProcessor(svcCtx, jobSvcCtx))
-	mux.Handle(jobtypes.ScheduleBTCSyncBlock, logic.NewBTCSyncBlockProcessor(svcCtx, jobSvcCtx))
-	mux.Handle(jobtypes.ScheduleBTCSyncBlockInfo, logic.NewBTCSyncBlockInfo(svcCtx, jobSvcCtx))
-	mux.Handle(jobtypes.ScheduleBTCSyncTransactions, logic.NewBtcSyncTransactions(svcCtx, jobSvcCtx))
-	mux.Handle(jobtypes.ScheduleBTCSyncVins, logic.NewBTCSyncVins(svcCtx, jobSvcCtx))
-	mux.Handle(jobtypes.ScheduleBTCSyncVouts, logic.NewBTCSyncVouts(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncBlock, logic.NewBTCSyncBlockCurrent(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncBlockInfo, logic.NewBTCSyncBlockInfoCurrent(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncTransactions, logic.NewBtcSyncTransactionCurrent(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncVins, logic.NewBTCSyncVinsCurrent(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncVouts, logic.NewBTCSyncVoutsCurrent(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncBlockInfoLost, logic.NewBTCSyncBlockInfoPrevious(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncTransactionsLost, logic.NewBTCSyncTransactionPrevious(svcCtx, jobSvcCtx))
+	mux.Handle(jobtypes.ScheduleBTCSyncVoutsLost, logic.NewBTCSyncVoutsPrevious(svcCtx, jobSvcCtx))
 
 	return mux
 }

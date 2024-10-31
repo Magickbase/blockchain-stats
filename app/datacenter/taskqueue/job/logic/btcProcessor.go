@@ -7,6 +7,7 @@ import (
 	"github.com/Magickbase/blockchain-stats/app/datacenter/redis"
 	jobsvc "github.com/Magickbase/blockchain-stats/app/datacenter/taskqueue/job/svc"
 	"github.com/btcsuite/btcd/btcjson"
+	"github.com/zeromicro/go-zero/core/logx"
 	"strconv"
 	"time"
 )
@@ -15,10 +16,16 @@ type IBTCProcessor interface {
 	GetBTCHeightKey() string
 }
 
+type IBTCLostProcessor interface {
+	GetAllHeights(ctx context.Context) ([]int64, int64, error)
+	SaveLostBTCBlocks(context.Context, *btcjson.GetBlockVerboseTxResult)
+}
+
 type BTCProcessor struct {
-	processor IBTCProcessor
-	jobSvcCtx *jobsvc.ServiceContext
-	svcCtx    *svc.ServiceContext
+	processor     IBTCProcessor
+	lostProcessor IBTCLostProcessor
+	jobSvcCtx     *jobsvc.ServiceContext
+	svcCtx        *svc.ServiceContext
 }
 
 func (b *BTCProcessor) getBTCBlockTransactionsFromRedis(
@@ -56,6 +63,58 @@ func (b *BTCProcessor) getBTCNextBlockTransactions(
 	}
 
 	return block, blockNumber, nil
+}
+
+func (b *BTCProcessor) getMultipleBlocks(heights []int64) (blocks []*btcjson.GetBlockVerboseTxResult) {
+	blocks = make([]*btcjson.GetBlockVerboseTxResult, 0)
+	for _, height := range heights {
+		logx.Infof("start get block hash of block height %d", height)
+		blockHash, err := b.svcCtx.BTCClient.GetBlockHash(height)
+		if err != nil {
+			logx.Error(err)
+		}
+		logx.Infof("block hash %s of block height %d", blockHash, height)
+
+		logx.Infof("start get block info of block height %d", height)
+		block, err := b.svcCtx.BTCClient.GetBlockVerboseTx(blockHash)
+		if err != nil {
+			logx.Error(err)
+		}
+		logx.Infof("block %+v of block height %d", block, height)
+
+		blocks = append(blocks, block)
+	}
+
+	return
+}
+
+func (b *BTCProcessor) processLostBlockSync(ctx context.Context) error {
+	heights, highest, err := b.lostProcessor.GetAllHeights(ctx)
+	if err != nil {
+		return err
+	}
+
+	lostHeights := make([]int64, 0)
+	if len(heights) == int(highest)+1 {
+		return nil
+	}
+
+	next := heights[0]
+	for _, height := range heights {
+		if height != next {
+			for i := next; i < height; i++ {
+				lostHeights = append(lostHeights, i)
+			}
+			next = height
+		}
+		next++
+	}
+
+	for _, block := range b.getMultipleBlocks(lostHeights) {
+		b.lostProcessor.SaveLostBTCBlocks(ctx, block)
+	}
+
+	return nil
 }
 
 func (b *BTCProcessor) getBTCNextBlockNumber(ctx context.Context) (int64, error) {

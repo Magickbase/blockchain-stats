@@ -25,6 +25,8 @@ type (
 		btcBlocksModel
 		FindOneByHash(ctx context.Context, hash string) (*BtcBlocks, error)
 		GetBlockHeightByHash(ctx context.Context, hash string) (height int64, err error)
+		GetHighestHeight(ctx context.Context) (height int64, err error)
+		GetPartialHeight(ctx context.Context, from int64, to int64) (heights []int64, err error)
 	}
 
 	customBtcBlocksModel struct {
@@ -65,6 +67,27 @@ func (c *customBtcBlocksModel) GetBlockHeightByHash(ctx context.Context, hash st
 	_ = c.SetCacheWithExpireCtx(ctx, fmt.Sprintf(cacheBtcBlockHeightHashPrefix, hash), block.Height, 3600*time.Second)
 
 	return block.Height, nil
+}
+
+func (c *customBtcBlocksModel) GetPartialHeight(ctx context.Context, from int64, to int64) (heights []int64, err error) {
+	sql, args, err := squirrel.Select("height").From(c.tableName()).Where(squirrel.And{
+		squirrel.GtOrEq{"height": from}, squirrel.LtOrEq{"height": to},
+	}).ToSql()
+
+	err = c.QueryRowsNoCacheCtx(ctx, &heights, sql, args...)
+
+	return
+}
+
+func (c *customBtcBlocksModel) GetHighestHeight(ctx context.Context) (height int64, err error) {
+	sql, _, err := squirrel.Select("max(height) as height").From(c.tableName()).ToSql()
+	if err != nil {
+		return 0, err
+	}
+
+	err = c.QueryRowNoCacheCtx(ctx, &height, sql)
+
+	return
 }
 
 func (c *customBtcBlocksModel) FindOneByHash(ctx context.Context, hash string) (block *BtcBlocks, err error) {

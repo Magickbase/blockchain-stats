@@ -24,6 +24,7 @@ type (
 
 		FindVoutsByTxid(context.Context, string) ([]*BtcVouts, error)
 		FindVinsByTxid(context.Context, string) ([]*BtcVins, error)
+		GetPartialHeight(ctx context.Context, from int64, to int64) (heights []int64, err error)
 	}
 
 	customBtcVoutsModel struct {
@@ -36,6 +37,22 @@ func NewBtcVoutsModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option
 	return &customBtcVoutsModel{
 		defaultBtcVoutsModel: newBtcVoutsModel(conn, c, opts...),
 	}
+}
+
+func (c *customBtcVoutsModel) GetPartialHeight(ctx context.Context, from int64, to int64) (heights []int64, err error) {
+	sql, args, err := squirrel.
+		Select("distinct block_height").
+		From(c.tableName()).
+		JoinClause("LEFT JOIN `btc_transactions` ON `btc_transactions`.`txid`=`btc_vouts`.`txid`").
+		Where(squirrel.And{
+			squirrel.GtOrEq{"btc_transactions.block_height": from},
+			squirrel.LtOrEq{"btc_transactions.block_height": to},
+		}).
+		ToSql()
+
+	err = c.QueryRowNoCacheCtx(ctx, &heights, sql, args...)
+
+	return
 }
 
 func (c *customBtcVoutsModel) FindVoutsByTxid(ctx context.Context, txid string) (vouts []*BtcVouts, err error) {

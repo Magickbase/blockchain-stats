@@ -23,6 +23,8 @@ type (
 		FindTransactionsPagedByHeight(context.Context, int64, uint64, uint64) ([]BtcTransactions, error)
 		CountTransactionByHeight(context.Context, int64) (int64, error)
 		HasMoreByHeight(context.Context, int64, int64) (bool, error)
+		GetHighestHeight(ctx context.Context) (height int64, err error)
+		GetPartialHeight(ctx context.Context, from int64, to int64) (heights []int64, err error)
 	}
 
 	customBtcTransactionsModel struct {
@@ -52,6 +54,27 @@ func (c *customBtcTransactionsModel) CountTransactionByHeight(ctx context.Contex
 	return
 }
 
+func (c *customBtcTransactionsModel) GetHighestHeight(ctx context.Context) (height int64, err error) {
+	sql, _, err := squirrel.Select("max(block_height)").From(c.tableName()).ToSql()
+	if err != nil {
+		return
+	}
+
+	err = c.QueryRowNoCacheCtx(ctx, &height, sql)
+
+	return
+}
+
+func (c *customBtcTransactionsModel) GetPartialHeight(ctx context.Context, from int64, to int64) (heights []int64, err error) {
+	sql, args, err := squirrel.Select("distinct block_height").From(c.tableName()).Where(squirrel.And{
+		squirrel.GtOrEq{"height": from}, squirrel.LtOrEq{"height": to},
+	}).ToSql()
+
+	err = c.QueryRowsNoCacheCtx(ctx, &heights, sql, args...)
+
+	return
+}
+
 func (c *customBtcTransactionsModel) FindTransactionsPagedByHeight(
 	ctx context.Context,
 	height int64,
@@ -70,7 +93,7 @@ func (c *customBtcTransactionsModel) FindTransactionsPagedByHeight(
 		Select(btcTransactionsRows).
 		From(c.tableName()).
 		Where(squirrel.Eq{"block_height": height}).
-		Offset(page).
+		Offset(page * pageSize).
 		Limit(pageSize).
 		ToSql()
 	if err != nil {

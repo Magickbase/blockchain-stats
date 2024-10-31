@@ -15,15 +15,17 @@ import (
 	"time"
 )
 
-type BTCSyncVins struct {
-	BTCProcessor
+type BTCSyncVinsCurrent struct {
+	BTCSyncVins
 }
 
-func NewBTCSyncVins(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (processor *BTCSyncVins) {
-	processor = &BTCSyncVins{
-		BTCProcessor{
-			svcCtx:    svcCtx,
-			jobSvcCtx: jobCtx,
+func NewBTCSyncVinsCurrent(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (processor *BTCSyncVinsCurrent) {
+	processor = &BTCSyncVinsCurrent{
+		BTCSyncVins{
+			BTCProcessor{
+				svcCtx:    svcCtx,
+				jobSvcCtx: jobCtx,
+			},
 		},
 	}
 
@@ -32,7 +34,7 @@ func NewBTCSyncVins(svcCtx *svc.ServiceContext, jobCtx *jobsvc.ServiceContext) (
 	return
 }
 
-func (b *BTCSyncVins) ProcessTask(ctx context.Context, t *asynq.Task) error {
+func (b *BTCSyncVinsCurrent) ProcessTask(ctx context.Context, t *asynq.Task) error {
 	if lock, lockErr := b.lock(ctx, redis.BTCSyncVinsHeightLock); lockErr != nil {
 		return lockErr
 	} else {
@@ -49,6 +51,20 @@ func (b *BTCSyncVins) ProcessTask(ctx context.Context, t *asynq.Task) error {
 		return nil
 	}
 
+	b.save(ctx, block)
+
+	if err := b.svcCtx.RedisClient.SetCtx(ctx, b.GetBTCHeightKey(), strconv.Itoa(int(block.Height+1))); err != nil {
+		logx.Error(err)
+	}
+
+	return nil
+}
+
+type BTCSyncVins struct {
+	BTCProcessor
+}
+
+func (b *BTCSyncVins) save(ctx context.Context, block *btcjson.GetBlockVerboseTxResult) {
 	wg := new(sync.WaitGroup)
 	for _, tx := range block.Tx {
 		for i, vin := range tx.Vin {
@@ -87,12 +103,6 @@ func (b *BTCSyncVins) ProcessTask(ctx context.Context, t *asynq.Task) error {
 		}
 	}
 	wg.Wait()
-
-	if err := b.svcCtx.RedisClient.SetCtx(ctx, b.GetBTCHeightKey(), strconv.Itoa(int(block.Height+1))); err != nil {
-		logx.Error(err)
-	}
-
-	return nil
 }
 
 func (b *BTCSyncVins) getPreviousOutpoint(vin btcjson.Vin) (string, int64) {
